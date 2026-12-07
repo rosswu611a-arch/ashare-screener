@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A股次日强势股筛选器</title>
+<style>
+:root { --up:#d93025; --down:#1a9c5b; --line:#e3e6ea; --muted:#6b7280; --bg:#f4f5f7; --accent:#2456d6; }
+* { box-sizing:border-box; }
+body { margin:0; font:14px/1.6 -apple-system,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif; color:#1f2329; background:var(--bg); }
+.wrap { max-width:1320px; margin:0 auto; padding:20px 16px 60px; }
+h1 { font-size:22px; margin:0 0 4px; }
+.sub { margin:0 0 14px; color:var(--muted); }
+.warn { background:#fff7e6; border:1px solid #ffd591; border-radius:8px; padding:12px 14px; margin-bottom:14px; }
+.card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin-bottom:14px; }
+.filters { display:flex; flex-wrap:wrap; gap:8px 18px; align-items:center; }
+.filters label { display:flex; align-items:center; gap:5px; white-space:nowrap; }
+.filters input[type=number] { width:62px; padding:2px 4px; }
+.actions { display:flex; align-items:center; gap:14px; margin-top:12px; }
+button { font:inherit; padding:6px 16px; border:1px solid var(--line); border-radius:6px; background:#fff; cursor:pointer; }
+button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+button:disabled { opacity:.5; cursor:not-allowed; }
+.bar { height:6px; background:#eceef1; border-radius:3px; overflow:hidden; margin-top:10px; }
+.bar i { display:block; height:100%; width:0; background:var(--accent); transition:width .2s; }
+.tabs { display:flex; gap:4px; }
+.tabs button { border-radius:8px 8px 0 0; border-bottom:none; background:#e9ebef; }
+.tabs button.on { background:#fff; font-weight:600; color:var(--accent); }
+.tab { display:none; background:#fff; border:1px solid var(--line); border-radius:0 10px 10px 10px; padding:14px 16px; min-height:200px; }
+.tab.on { display:block; }
+.table-wrap { overflow:auto; max-height:72vh; }
+table { width:100%; border-collapse:collapse; }
+th, td { padding:7px 8px; border-bottom:1px solid var(--line); text-align:right; white-space:nowrap; }
+th { background:#fafbfc; color:var(--muted); font-weight:600; position:sticky; top:0; }
+th:nth-child(2), td:nth-child(2), th:nth-child(3), td:nth-child(3) { text-align:left; }
+.up { color:var(--up); }
+.down { color:var(--down); }
+.tag { display:inline-block; padding:0 5px; border-radius:4px; background:#eef1f5; color:#555; font-size:12px; }
+.tag.b { background:#e7f0ff; color:var(--accent); }
+.score { display:inline-block; min-width:46px; text-align:center; border-radius:4px; padding:1px 6px; font-weight:700; font-size:15px; }
+.score.s4 { background:#fde8e8; color:var(--up); }
+.score.s3 { background:#fff1e0; color:#c26a00; }
+.score.s0, .score.s1, .score.s2 { background:#eef1f5; color:#555; }
+.fbar { display:inline-flex; width:120px; height:8px; background:#eceef1; border-radius:4px; overflow:hidden; vertical-align:middle; }
+.fbar i { display:block; height:100%; }
+.legend { display:flex; flex-wrap:wrap; gap:4px 14px; color:var(--muted); font-size:12px; margin:0 0 8px; }
+.legend i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:4px; vertical-align:-1px; }
+tr.row { cursor:pointer; }
+tr.row:hover { background:#f7f9fc; }
+tr.detail { display:none; }
+tr.detail.show { display:table-row; }
+tr.detail td { text-align:left; white-space:normal; background:#fafbfc; padding:10px 12px 14px 36px; }
+.frow { display:grid; grid-template-columns:64px 160px 64px 1fr; gap:10px; align-items:center; padding:2px 0; }
+.ftrack { height:8px; background:#e3e6ea; border-radius:4px; overflow:hidden; }
+.ftrack i { display:block; height:100%; }
+.fval { color:var(--muted); }
+.muted { color:var(--muted); }
+.small { font-size:12px; white-space:normal; min-width:130px; }
+.hint { color:#444; margin:0 0 12px; }
+.summary { color:var(--muted); margin-bottom:8px; }
+.note { color:var(--muted); font-size:13px; margin-top:10px; }
+.empty { color:var(--muted); padding:40px 0; text-align:center; }
+a { color:var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>A股次日强势股筛选器</h1>
+  <p class="sub">对全市场股票按技术面因子打分，找出次日上涨 5% 可能性相对较高的候选股 · 行情列表来自新浪财经，日K线来自腾讯证券</p>
+
+  <div class="warn"><b>使用前必读（免责声明）：</b>本工具为<b>通用量化研究工具</b>，仅对全市场股票按统一的技术因子（趋势、动量、量能、波动率等）计算通用排序，不针对任何特定投资者的投资目标、财务状况或需求定制，<b>不构成证券投资咨询服务，不提供任何个股买卖建议，不承诺任何收益</b>。没有任何程序能准确预测股价：评分高只代表该股票技术形态符合因子条件，其次日波动（上涨与下跌）都会更大，历史回测命中率不代表未来表现，模型随时可能失效。行情数据来自公开接口，不保证准确、完整与及时；使用本工具产生的任何直接或间接损失由使用者自行承担。建议先运行「样本回测」查看真实命中率，再用「跟踪验证」记录实际表现，并自行控制仓位。投资有风险，入市需谨慎；如需投资建议，请联系持牌证券经营机构。</div>
+
+  <section class="card">
+    <div class="filters">
+      <label><input type="checkbox" id="bSH" checked> 沪市主板</label>
+      <label><input type="checkbox" id="bSZ" checked> 深市主板</label>
+      <label><input type="checkbox" id="bGEM" checked> 创业板</label>
+      <label><input type="checkbox" id="bSTAR"> 科创板</label>
+      <label><input type="checkbox" id="bBJ"> 北交所</label>
+      <label><input type="checkbox" id="exST" checked> 排除 ST</label>
+      <label><input type="checkbox" id="exLimit" checked> 排除已涨停</label>
+      <label>最低成交额 <input type="number" id="minAmt" value="1" min="0" step="0.5"> 亿元</label>
+      <label>最低股价 <input type="number" id="minPrice" value="2" min="0" step="0.5"> 元</label>
+    </div>
+    <div class="actions">
+      <button id="btnScan" class="primary">开始筛选</button>
+      <span id="status" class="muted">点击「开始筛选」后，约 20 秒出结果。</span>
+    </div>
+    <div class="bar"><i id="barFill"></i></div>
+  </section>
+
+  <nav class="tabs">
+    <button data-tab="scan" class="on">筛选结果</button>
+    <button data-tab="track">跟踪验证</button>
+    <button data-tab="bt">样本回测</button>
+  </nav>
+
+  <section id="tab-scan" class="tab on">
+    <div id="scanSummary" class="summary"></div>
+    <div id="legend" class="legend"></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>#</th><th>名称 / 代码</th><th>现价</th><th>涨跌幅</th><th title="七项技术因子得分之和，满分 100">评分</th>
+          <th title="各色块宽度代表该项因子的得分">因子分布</th><th>换手率</th><th>近5日</th>
+          <th title="14日平均真实波幅 ÷ 现价，衡量日常波动大小">日波动率</th><th>成交额</th>
+          <th title="样本回测中评分落在同一分段的股票·日，次交易日达到该条件的比例。评分高的股票触及 +5% 更常见，但触及 −5% 也同样更常见">回测同分段历史表现</th><th>操作</th>
+        </tr></thead>
+        <tbody id="scanBody"></tbody>
+      </table>
+    </div>
+    <div id="scanEmpty" class="empty">尚未筛选。点击上方「开始筛选」开始。</div>
+  </section>
+
+  <section id="tab-track" class="tab">
+    <p class="hint">在筛选结果中点击「跟踪」会记录该股票当日的收盘价。下一个交易日之后点击「验证表现」，会自动拉取次日的开盘、最高、最低、收盘价并统计命中率。若在盘中加入跟踪，验证时以当日最终收盘价为准。</p>
+    <div class="actions">
+      <button id="btnVerify" class="primary">验证表现</button>
+      <button id="btnClear">清空列表</button>
+    </div>
+    <div id="trackSummary" class="summary"></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>选入日期</th><th>名称 / 代码</th><th>当日评分</th><th>当日收盘</th>
+          <th>次日开盘</th><th>较当日收盘</th><th>次日最高</th><th>较当日收盘</th><th>次日最低</th><th>较当日收盘</th><th>次日收盘</th><th>较当日收盘</th>
+          <th>开盘买入后<br>盘中最高</th><th>开盘买入后<br>盘中最低</th><th>开盘买入<br>持有至收盘</th><th></th>
+        </tr></thead>
+        <tbody id="trackBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="tab-bt" class="tab">
+    <p class="hint">从当前筛选条件范围内的股票中随机抽取 <input type="number" id="btN" value="150" min="20" max="500" style="width:64px"> 只，读取最近约 100 个交易日的日K线，用与实时筛选<b>完全相同</b>的评分函数逐日打分，再统计各评分档的股票在下一个交易日的实际表现。约需 10~30 秒。</p>
+    <div class="actions"><button id="btnBt" class="primary">开始回测</button></div>
+    <div id="btResult"></div>
+  </section>
+  <p class="note" style="margin-top:18px;">数据来源：新浪财经（行情列表）、腾讯证券（日K线），仅用于研究演示，数据的准确性、完整性与及时性不作保证。本工具不构成证券投资咨询服务或投资建议，不承诺收益；据此操作风险自负。</p>
+</div>
+
+<script>
+'use strict';
+
+/* ---------- 通用工具 ---------- */
+const $ = (sel) => document.querySelector(sel);
+const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
+// 分段线性插值：x 在 [x0, x1] 内由 y0 线性变化到 y1，超出范围取端点值
+const pw = (x, x0, y0, x1, y1) => y0 + clamp((x - x0) / (x1 - x0), 0, 1) * (y1 - y0);
+const num = (v) => (typeof v === 'number' && isFinite(v) ? v : NaN);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// 以百分数形式输出，例如 signed(3.21) => "+3.21%"
+const signed = (v, d = 2) => (v > 0 ? '+' : '') + v.toFixed(d) + '%';
+const yi = (v) => (v / 1e8).toFixed(Math.abs(v / 1e8) >= 100 ? 0 : 1) + '亿';
+const cls = (v) => (v > 0 ? 'up' : v < 0 ? 'down' : '');
+const range = (a, b) => Array.from({ length: Math.max(0, b - a + 1) }, (_, k) => a + k);
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+// 北京时间的日期、时分和星期
+function bjNow() {
+  const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date());
+  const get = (t) => parts.find((p) => p.type === t).value;
+  const date = get('year') + '-' + get('month') + '-' + get('day');
+  return { date, hm: get('hour') + ':' + get('minute'), weekday: new Date(date + 'T00:00:00Z').getUTCDay() };
+}
+// 当前是否处于交易时段（不判断节假日，需再结合K线日期）
+function isTradingNow() {
+  const n = bjNow(), t = n.hm;
+  return n.weekday >= 1 && n.weekday <= 5 && ((t >= '09:30' && t <= '11:30') || (t >= '13:00' && t < '15:00'));
+}
+function marketStatus(dataDate) {
+  if (bjNow().date !== dataDate) return '最新交易日 ' + dataDate + '，当前非交易时段';
+  return isTradingNow() ? '交易中，数据为实时未收盘数据，建议收盘后重新筛选' : '今日已收盘';
+}
+
+/* ---------- 网络请求 ---------- */
+// 带超时和一次重试的 JSON 请求。东方财富行情接口允许跨域，双击直接打开本文件也能取数。
+async function getJSON(url, tries = 2) {
+  let lastErr;
+  for (let i = 0; i < tries; i++) {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 15000);
+    try {
+      const res = await fetch(url, { signal: ctl.signal });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return await res.json();
+    } catch (e) {
+      lastErr = e;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  throw lastErr || new Error('请求失败');
+}
+
+// 并发池：以 conc 个并发依次处理 items；worker 抛错时该项结果记为 null
+async function pool(items, worker, conc, onProgress) {
+  const out = new Array(items.length);
+  let next = 0, done = 0;
+  const run = async () => {
+    while (next < items.length) {
+      const k = next++;
+      try {
+        out[k] = await worker(items[k], k);
+      } catch (e) {
+        out[k] = null;
+      }
+      done++;
+      if (onProgress) onProgress(done, items.length);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(conc, items.length) }, () => run()));
+  return out;
+}
+
+/* ---------- 行情数据：新浪财经（全市场列表）+ 腾讯证券（日K线） ---------- */
+// 两家的接口都允许任意来源跨域访问，双击直接打开本文件也能取数
+const BOARD_NAME = { SH: '沪主板', SZ: '深主板', GEM: '创业板', STAR: '科创板', BJ: '北交所' };
+
+function boardOf(code) {
+  return code[0] === '6' ? (code[1] === '8' ? 'STAR' : 'SH') : code[0] === '0' ? 'SZ' : code[0] === '3' ? 'GEM' : 'BJ';
+}
+// 行情代码：沪市为 sh + 代码，深市为 sz + 代码，北交所为 bj + 代码
+function symbolOf(code) { return (code[0] === '6' ? 'sh' : code[0] === '0' || code[0] === '3' ? 'sz' : 'bj') + code; }
+function quoteUrl(code) { return 'https://gu.qq.com/' + symbolOf(code); }
+
+// 把新浪列表的一行转换成股票对象。新浪的价格、市值等字段都是字符串，市值单位是万元
+function toStock(r) {
+  const code = String(r.code), board = boardOf(code);
+  const st = /ST/i.test(r.name || '');
+  // 涨跌幅限制：主板 ST 为 5%，创业板 / 科创板 20%，北交所 30%，其余 10%
+  const limitPct = st && (board === 'SH' || board === 'SZ') ? 5 : board === 'STAR' || board === 'GEM' ? 20 : board === 'BJ' ? 30 : 10;
+  return {
+    code, symbol: symbolOf(code), name: r.name || '', board, st, limitPct,
+    price: num(+r.trade), pct: num(+r.changepercent), amt: num(+r.amount), turn: num(+r.turnoverratio),
+    high: num(+r.high), low: num(+r.low), prev: num(+r.settlement), fcap: num(+r.nmc) * 1e4,
+  };
+}
+// 涨停价按“分”计算后再四舍五入，避免浮点误差
+function isLimitUp(s) {
+  const cents = Math.round(s.prev * 100);
+  const limit = Math.floor(cents * (100 + s.limitPct) / 100 + 0.5 + 1e-9) / 100;
+  return s.price >= limit - 1e-6;
+}
+
+// 分页拉取全市场行情列表。新浪接口每页最多 100 条且不返回总数，所以取到不满一页为止
+async function loadUniverse(onProgress) {
+  const pageUrl = (pn) => `https://vip.stock.finance.sina.com.cn/quotes_service/api/json_v2.php/Market_Center.getHQNodeData?page=${pn}&num=100&sort=symbol&asc=1&node=hs_a&_=${Date.now()}`;
+  const getPage = async (pn) => {
+    const rows = await getJSON(pageUrl(pn));
+    if (!Array.isArray(rows)) throw new Error('第 ' + pn + ' 页数据格式异常');
+    return rows;
+  };
+  const rows = await getPage(1);
+  if (!rows.length) throw new Error('未获取到行情数据');
+  for (let start = 2; start <= 200; start += 4) {
+    const batch = await pool(range(start, start + 3), getPage, 4, (d, n) => onProgress(start - 1 + d, start - 1 + n));
+    const failed = batch.filter((p) => !p).length;
+    if (failed) throw new Error('有 ' + failed + ' 页行情获取失败，请稍后重试');
+    batch.forEach((p) => rows.push(...p));
+    if (Math.min(...batch.map((p) => p.length)) < 100) break;
+  }
+  return rows.map(toStock).filter((s) => s.price > 0);
+}
+
+// 腾讯日K线每根的字段：日期,开盘,收盘,最高,最低,成交量(手),保留字段,换手率(%),成交额(万元)（前复权）
+function parseBar(a) {
+  return { d: a[0], o: +a[1], c: +a[2], h: +a[3], l: +a[4], v: +a[5], turn: +a[7], amt: +a[8] * 1e4 };
+}
+// 第 i 根K线的涨跌幅（%）
+function pctAt(b, i) {
+  return i > 0 ? (b[i].c / b[i - 1].c - 1) * 100 : 0;
+}
+async function fetchKline(symbol, lmt) {
+  const url = `https://web.ifzq.gtimg.cn/appstock/app/newfqkline/get?param=${symbol},day,,,${lmt},qfq&_=${Date.now()}`;
+  const j = await getJSON(url);
+  const node = j.data && j.data[symbol];
+  const rows = node && (node.qfqday || node.day);
+  return rows && rows.length ? rows.map(parseBar) : null;
+}
+
+/* ---------- 技术因子评分（满分 100） ---------- */
+// 评分只使用第 i 根及之前的K线，不引用未来数据，因此同一函数可直接用于回测。
+const FACTORS = [
+  { key: 'trend', name: '趋势', max: 25, color: '#2456d6' },
+  { key: 'mom', name: '动量', max: 20, color: '#7b61ff' },
+  { key: 'vol', name: '量能', max: 15, color: '#13a8a8' },
+  { key: 'str', name: '当日强度', max: 15, color: '#f08c00' },
+  { key: 'atr', name: '波动率', max: 10, color: '#d6336c' },
+  { key: 'brk', name: '突破位置', max: 10, color: '#2f9e44' },
+  { key: 'trn', name: '换手', max: 5, color: '#868e96' },
+];
+function sma(b, i, n) {
+  let s = 0;
+  for (let k = i - n + 1; k <= i; k++) s += b[k].c;
+  return s / n;
+}
+// 换手率 5%~15% 得满分，过低或过高都会减分
+function turnPts(t) {
+  return t <= 15 ? pw(t, 2, 3, 5, 5) : pw(t, 15, 5, 25, 3);
+}
+
+function scoreBar(b, i) {
+  if (i < 25 || i >= b.length) return null;
+  const bar = b[i], c = bar.c, p = {};
+  // 趋势：收盘价站在均线之上、均线多头排列
+  const ma5 = sma(b, i, 5), ma10 = sma(b, i, 10), ma20 = sma(b, i, 20);
+  p.trend = (c > ma5 ? 7 : 0) + (c > ma10 ? 6 : 0) + (c > ma20 ? 6 : 0) + (ma5 > ma10 && ma10 > ma20 ? 6 : 0);
+  // 动量：近5日、近20日涨幅越大越好（达到上限后不再加分），以及连涨天数
+  const r5 = c / b[i - 5].c - 1, r20 = c / b[i - 20].c - 1;
+  let streak = 0;
+  for (let k = i; k > 0 && b[k].c > b[k - 1].c; k--) streak++;
+  p.mom = clamp(r5 / 0.15, 0, 1) * 8 + clamp(r20 / 0.3, 0, 1) * 7 + Math.min(streak, 3) / 3 * 5;
+  // 量能：今日成交量 ÷ 前5日平均成交量；放出天量（8倍以上）时反而减分
+  let v5 = 0;
+  for (let k = i - 5; k < i; k++) v5 += b[k].v;
+  v5 /= 5;
+  const vr = v5 > 0 ? bar.v / v5 : 1;
+  p.vol = vr > 8 ? 12 : pw(vr, 1, 0, 2.5, 8) + pw(vr, 2, 0, 5, 7);
+  // 当日强度：当日涨幅，以及收盘价在当日波动区间中的位置
+  const span = bar.h - bar.l;
+  const pos = span > 0 ? (c - bar.l) / span : 0.5;
+  p.str = clamp(pctAt(b, i) / 5, 0, 1) * 8 + pos * 5;
+  // 波动率：14日平均真实波幅占股价的比例。波动大的股票更容易出现 ±5% 的单日波动
+  let tr = 0;
+  for (let k = i - 13; k <= i; k++) tr += Math.max(b[k].h - b[k].l, Math.abs(b[k].h - b[k - 1].c), Math.abs(b[k].l - b[k - 1].c));
+  const atr = tr / 14 / c;
+  p.atr = pw(atr, 0.02, 0, 0.035, 5) + pw(atr, 0.035, 0, 0.05, 5);
+  // 突破位置：收盘价相对之前20个交易日最高价的位置，越接近或创出新高越好
+  let hi20 = 0;
+  for (let k = i - 20; k < i; k++) hi20 = Math.max(hi20, b[k].h);
+  const ph = hi20 > 0 ? c / hi20 : 0;
+  p.brk = ph >= 0.99 ? 10 : pw(ph, 0.9, 0, 0.95, 5) + pw(ph, 0.95, 0, 0.99, 5);
+  // 换手
+  p.trn = turnPts(bar.turn);
+  let total = 0;
+  FACTORS.forEach((f) => { total += p[f.key]; });
+  return { total, p, ma5, ma10, ma20, r5, r20, vr, atr, ph, streak, pos };
+}
+
+// 粗评分：只用行情列表里的字段，用于从全市场快速挑出做K线详细分析的候选股
+function preScore(s) {
+  const pos = s.high > s.low ? (s.price - s.low) / (s.high - s.low) : 0.5;
+  const amp = s.prev > 0 ? (s.high - s.low) / s.prev : 0;
+  const turn = isNaN(s.turn) ? 0 : s.turn, amt = isNaN(s.amt) ? 0 : s.amt, fcap = isNaN(s.fcap) ? 600e8 : s.fcap;
+  return clamp(s.pct / 5, 0, 1) * 25 + turnPts(turn) / 5 * 20 + pos * 15
+    + pw(amp, 0.03, 0, 0.08, 1) * 15 + pw(amt, 1e8, 0.3, 10e8, 1) * 15 + pw(fcap, 600e8, 0, 100e8, 1) * 10;
+}
+
+/* ---------- 页面状态 ---------- */
+const state = { universe: [], eligible: [], results: [], dataDate: '', bt: null, busy: false };
+const CANDIDATES = 200; // 进入K线详细分析的候选股数量
+const SHOW_TOP = 50;    // 结果列表最多显示的条数
+const BT_BARS = 130;    // 回测时每只股票读取的K线数量
+
+function setStatus(text, frac) {
+  $('#status').textContent = text;
+  $('#barFill').style.width = (frac == null ? 0 : Math.round(frac * 100)) + '%';
+}
+function setBusy(busy) {
+  state.busy = busy;
+  ['btnScan', 'btnVerify', 'btnBt'].forEach((id) => { $('#' + id).disabled = busy; });
+}
+function applyFilters(stocks) {
+  const on = { SH: $('#bSH').checked, SZ: $('#bSZ').checked, GEM: $('#bGEM').checked, STAR: $('#bSTAR').checked, BJ: $('#bBJ').checked };
+  const exST = $('#exST').checked, exLimit = $('#exLimit').checked;
+  const minAmt = (parseFloat($('#minAmt').value) || 0) * 1e8;
+  const minPrice = parseFloat($('#minPrice').value) || 0;
+  return stocks.filter((s) => on[s.board] && !(exST && s.st) && !(exLimit && isLimitUp(s)) && s.amt >= minAmt && s.price >= minPrice);
+}
+
+/* ---------- 筛选 ---------- */
+async function runScan() {
+  if (state.busy) return;
+  setBusy(true);
+  const t0 = Date.now();
+  try {
+    setStatus('正在获取全市场行情…', 0.02);
+    state.universe = await loadUniverse((d, n) => setStatus(`正在获取全市场行情 ${d}/${n} 页`, 0.02 + d / n * 0.28));
+    state.eligible = applyFilters(state.universe);
+    const cands = state.eligible.map((s) => ({ s, pre: preScore(s) })).sort((a, b) => b.pre - a.pre).slice(0, CANDIDATES);
+    const rows = await pool(cands, async ({ s }) => {
+      const bars = await fetchKline(s.symbol, 60);
+      if (!bars || bars.length < 26) return null;
+      const sc = scoreBar(bars, bars.length - 1);
+      return sc ? { s, bars, sc, date: bars[bars.length - 1].d } : null;
+    }, 5, (d, n) => setStatus(`正在分析候选股技术形态 ${d}/${n}`, 0.3 + d / n * 0.7));
+    state.results = rows.filter(Boolean).sort((a, b) => b.sc.total - a.sc.total);
+    state.dataDate = state.results.reduce((m, r) => (r.date > m ? r.date : m), '');
+    renderScan();
+    setStatus('筛选完成，用时 ' + ((Date.now() - t0) / 1000).toFixed(1) + ' 秒。建议运行「样本回测」查看各评分档的真实表现。', null);
+    showTab('scan');
+  } catch (e) {
+    setStatus('筛选失败：' + (e.message || '网络错误') + '。请检查网络后重试。', null);
+  } finally {
+    setBusy(false);
+  }
+}
+
+function factorBar(p) {
+  return '<span class="fbar">' + FACTORS.map((f) => `<i style="width:${p[f.key].toFixed(2)}%;background:${f.color}" title="${f.name} ${p[f.key].toFixed(1)}/${f.max}"></i>`).join('') + '</span>';
+}
+// 回测结果中与该评分同分段的命中率；尚未回测或样本太少时不显示具体数值
+function calib(score) {
+  if (!state.bt) return '<span class="muted">尚未回测</span>';
+  const key = score >= 80 ? 'ge80' : score >= 70 ? 'b70' : score >= 60 ? 'b60' : score >= 50 ? 'b50' : 'lt50';
+  const st = state.bt.buckets[key];
+  if (!st || st.n < 30) return '<span class="muted">回测样本不足</span>';
+  return `盘中触及+5%：<b>${st.b.toFixed(0)}%</b><br>收盘涨≥5%：<b>${st.a.toFixed(0)}%</b><br>开盘买入后盘中触及−5%：<b>${st.d.toFixed(0)}%</b>`;
+}
+function detailHtml(r) {
+  const sc = r.sc, bar = r.bars[r.bars.length - 1], pct = pctAt(r.bars, r.bars.length - 1);
+  const side = (m) => (bar.c > m ? '上方' : '下方');
+  const notes = {
+    trend: `现价位于5日均线（${sc.ma5.toFixed(2)}）${side(sc.ma5)}、10日均线（${sc.ma10.toFixed(2)}）${side(sc.ma10)}、20日均线（${sc.ma20.toFixed(2)}）${side(sc.ma20)}` + (sc.ma5 > sc.ma10 && sc.ma10 > sc.ma20 ? '，均线多头排列' : ''),
+    mom: `近5日 ${signed(sc.r5 * 100)}，近20日 ${signed(sc.r20 * 100)}，连涨 ${sc.streak} 天`,
+    vol: `今日成交量是前5日均量的 ${sc.vr.toFixed(2)} 倍`,
+    str: `当日 ${signed(pct)}，收盘价位于当日波动区间的 ${(sc.pos * 100).toFixed(0)}% 处（100% 表示收在最高点）`,
+    atr: `14日平均真实波幅为股价的 ${(sc.atr * 100).toFixed(2)}%`,
+    brk: sc.ph >= 1 ? '收盘价创近20日新高' : `收盘价低于近20日最高价 ${((1 - sc.ph) * 100).toFixed(2)}%`,
+    trn: `当日换手率 ${bar.turn.toFixed(2)}%`,
+  };
+  return FACTORS.map((f) => `<div class="frow"><span>${f.name}</span><span class="ftrack"><i style="width:${(sc.p[f.key] / f.max * 100).toFixed(1)}%;background:${f.color}"></i></span><span class="fval">${sc.p[f.key].toFixed(1)} / ${f.max}</span><span>${notes[f.key]}</span></div>`).join('')
+    + `<div class="note">数据日期 ${r.date}。评分只是技术面的量化排序，不代表上涨概率，请先查看「样本回测」中的真实命中率。</div>`;
+}
+
+function renderScan() {
+  const rows = state.results.slice(0, SHOW_TOP);
+  const tracked = loadTrack();
+  $('#scanEmpty').style.display = rows.length ? 'none' : 'block';
+  if (!rows.length) {
+    $('#scanSummary').textContent = '没有符合条件的股票，请放宽筛选条件。';
+    $('#scanBody').innerHTML = '';
+    return;
+  }
+  $('#scanSummary').innerHTML = `数据日期 <b>${state.dataDate}</b>（${marketStatus(state.dataDate)}）· 全市场 ${state.universe.length} 只 → 符合筛选条件 ${state.eligible.length} 只 → 完成技术分析 ${state.results.length} 只 · 按评分从高到低显示前 ${rows.length} 只`;
+  $('#legend').innerHTML = FACTORS.map((f) => `<span><i style="background:${f.color}"></i>${f.name}（满分 ${f.max}）</span>`).join('');
+  $('#scanBody').innerHTML = rows.map((r, k) => {
+    const s = r.s, sc = r.sc, last = r.bars.length - 1, bar = r.bars[last], pct = pctAt(r.bars, last);
+    const isTracked = tracked.some((t) => t.code === s.code && t.date === r.date);
+    const level = Math.min(4, Math.floor(sc.total / 20));
+    return `<tr class="row" data-k="${k}">
+      <td>${k + 1}</td>
+      <td><b>${esc(s.name)}</b> <span class="tag">${s.code}</span> <span class="tag b">${BOARD_NAME[s.board]}</span></td>
+      <td>${bar.c.toFixed(2)}</td>
+      <td class="${cls(pct)}">${signed(pct)}</td>
+      <td><span class="score s${level}">${sc.total.toFixed(1)}</span></td>
+      <td>${factorBar(sc.p)}</td>
+      <td>${bar.turn > 0 ? bar.turn.toFixed(2) + '%' : '-'}</td>
+      <td class="${cls(sc.r5)}">${signed(sc.r5 * 100)}</td>
+      <td>${(sc.atr * 100).toFixed(1)}%</td>
+      <td>${isNaN(s.amt) ? '-' : yi(s.amt)}</td>
+      <td class="small">${calib(sc.total)}</td>
+      <td><button data-track="${k}"${isTracked ? ' disabled' : ''}>${isTracked ? '已跟踪' : '跟踪'}</button> <a href="${quoteUrl(s.code)}" target="_blank" rel="noopener">行情</a></td>
+    </tr>
+    <tr class="detail" id="det-${k}"><td colspan="12">${detailHtml(r)}</td></tr>`;
+  }).join('');
+}
+
+/* ---------- 跟踪验证 ---------- */
+const LS_KEY = 'ashare-screener-track-v1';
+function loadTrack() {
+  try {
+    return JSON.parse(localStorage.getItem(LS_KEY) || '[]');
+  } catch (e) {
+    return [];
+  }
+}
+function saveTrack(list) {
+  try {
+    localStorage.setItem(LS_KEY, JSON.stringify(list));
+  } catch (e) {
+    // 本地存储不可用时忽略，本次页面内仍可查看
+  }
+}
+function addTrack(k) {
+  const r = state.results[k];
+  if (!r) return;
+  const list = loadTrack();
+  if (list.some((t) => t.code === r.s.code && t.date === r.date)) return;
+  list.unshift({ code: r.s.code, name: r.s.name, date: r.date, close: r.bars[r.bars.length - 1].c, score: +r.sc.total.toFixed(1) });
+  saveTrack(list);
+  renderScan();
+  renderTrack(list);
+  setStatus('已将 ' + r.s.name + ' 加入跟踪列表，可在「跟踪验证」中查看。', null);
+}
+function renderTrack(list) {
+  const done = list.filter((t) => t.result);
+  const count = (f) => done.filter(f).length;
+  const rate = (n) => (done.length ? (n / done.length * 100).toFixed(0) + '%' : '-');
+  const touch = (a, b) => a >= b * 1.05 - 1e-6;
+  const nClose = count((t) => touch(t.result.c, t.close));
+  const nHigh = count((t) => touch(t.result.h, t.close));
+  const nOpen = count((t) => touch(t.result.h, t.result.o));
+  const nLoss = count((t) => t.result.l <= t.result.o * 0.95 + 1e-6);
+  const avg = done.length ? done.reduce((s, t) => s + (t.result.c / t.result.o - 1), 0) / done.length * 100 : 0;
+  $('#trackSummary').innerHTML = !list.length ? '跟踪列表为空，请在「筛选结果」中点击「跟踪」。'
+    : `共跟踪 ${list.length} 只，已验证 ${done.length} 只。次日收盘较选入日收盘上涨 ≥5%：<b>${nClose}</b> 只（${rate(nClose)}）；次日盘中最高价较选入日收盘触及 +5%：<b>${nHigh}</b> 只（${rate(nHigh)}）；以次日开盘价买入后盘中触及 +5%：<b>${nOpen}</b> 只（${rate(nOpen)}），盘中触及 −5%：<b>${nLoss}</b> 只（${rate(nLoss)}）；开盘买入持有至收盘的平均收益：<b class="${cls(avg)}">${done.length ? signed(avg) : '-'}</b>。`;
+  const cell = (v, base) => `<td>${v.toFixed(2)}</td><td class="${cls(v / base - 1)}">${signed((v / base - 1) * 100)}</td>`;
+  $('#trackBody').innerHTML = list.map((t) => {
+    const r = t.result;
+    const head = `<td>${t.date}</td><td><b>${esc(t.name)}</b> <span class="tag">${t.code}</span></td><td>${t.score}</td><td>${t.close.toFixed(2)}</td>`;
+    const tail = `<td><button data-rm="${t.code}|${t.date}">移除</button></td>`;
+    if (!r) return `<tr>${head}<td colspan="11" class="muted">等待下一交易日数据</td>${tail}</tr>`;
+    const rel = (v) => `<td class="${cls(v / r.o - 1)}">${signed((v / r.o - 1) * 100)}</td>`;
+    return `<tr>${head}${cell(r.o, t.close)}${cell(r.h, t.close)}${cell(r.l, t.close)}${cell(r.c, t.close)}${rel(r.h)}${rel(r.l)}${rel(r.c)}${tail}</tr>`;
+  }).join('');
+}
+async function verifyTrack() {
+  if (state.busy) return;
+  const list = loadTrack();
+  const pending = list.filter((t) => !t.result);
+  if (!pending.length) {
+    setStatus(list.length ? '跟踪列表中的记录都已验证。' : '跟踪列表为空。', null);
+    showTab('track');
+    return;
+  }
+  setBusy(true);
+  try {
+    const res = await pool(pending, async (t) => {
+      const bars = await fetchKline(symbolOf(t.code), 10);
+      const i = bars ? bars.findIndex((b) => b.d === t.date) : -1;
+      if (!bars || i < 0 || i + 1 >= bars.length) return null; // 还没有下一交易日的数据
+      const nx = bars[i + 1];
+      t.close = bars[i].c; // 以选入日最终收盘价为准
+      return { d: nx.d, o: nx.o, h: nx.h, l: nx.l, c: nx.c };
+    }, 5, (d, n) => setStatus(`正在验证 ${d}/${n}`, d / n));
+    pending.forEach((t, k) => { if (res[k]) t.result = res[k]; });
+    saveTrack(list);
+    renderTrack(list);
+    setStatus(`验证完成：本次新增 ${res.filter(Boolean).length} 条结果，${res.filter((r) => !r).length} 条尚无下一交易日数据。`, null);
+  } catch (e) {
+    setStatus('验证失败：' + (e.message || '网络错误'), null);
+  } finally {
+    setBusy(false);
+  }
+  showTab('track');
+}
+
+/* ---------- 样本回测 ---------- */
+function stat(list) {
+  const n = list.length;
+  if (!n) return null;
+  const rate = (f) => list.filter(f).length / n * 100;
+  return {
+    n,
+    a: rate((p) => p.a),
+    b: rate((p) => p.b),
+    c: rate((p) => p.c),
+    d: rate((p) => p.d),
+    oc: list.reduce((s, p) => s + p.oc, 0) / n * 100,
+    up: rate((p) => p.oc > 0),
+  };
+}
+async function runBacktest() {
+  if (state.busy) return;
+  setBusy(true);
+  try {
+    if (!state.eligible.length) {
+      setStatus('正在获取全市场行情…', 0.02);
+      state.universe = await loadUniverse((d, n) => setStatus(`正在获取全市场行情 ${d}/${n} 页`, 0.02 + d / n * 0.2));
+      state.eligible = applyFilters(state.universe);
+    }
+    const n = clamp(parseInt($('#btN').value, 10) || 150, 20, 500);
+    const sample = shuffle(state.eligible.slice()).slice(0, n);
+    // 交易时段内最后一根K线还没走完，不能当作“次日”来统计
+    const today = isTradingNow() ? bjNow().date : null;
+    const data = (await pool(sample, async (s) => {
+      const bars = await fetchKline(s.symbol, BT_BARS);
+      return bars && bars.length >= 30 ? bars : null;
+    }, 5, (d, m) => setStatus(`正在读取日K线 ${d}/${m}`, 0.2 + d / m * 0.7))).filter(Boolean);
+    const pts = [], byDay = {};
+    for (const bars of data) {
+      const last = bars.length - 1 - (bars[bars.length - 1].d === today ? 1 : 0);
+      for (let i = 25; i < last; i++) {
+        const sc = scoreBar(bars, i);
+        if (!sc) continue;
+        const cur = bars[i], nx = bars[i + 1];
+        // a 收盘较前收涨≥5%  b 盘中较前收触及+5%  c 开盘买入后盘中触及+5%  d 开盘买入后盘中触及−5%
+        const pt = { date: cur.d, score: sc.total, a: nx.c >= cur.c * 1.05 - 1e-6, b: nx.h >= cur.c * 1.05 - 1e-6, c: nx.h >= nx.o * 1.05 - 1e-6, d: nx.l <= nx.o * 0.95 + 1e-6, oc: nx.c / nx.o - 1 };
+        pts.push(pt);
+        (byDay[cur.d] = byDay[cur.d] || []).push(pt);
+      }
+    }
+    if (!pts.length) throw new Error('没有足够的K线数据');
+    const top10 = [], top10pct = [];
+    Object.values(byDay).forEach((l) => {
+      l.sort((x, y) => y.score - x.score);
+      top10.push(...l.slice(0, 10));
+      top10pct.push(...l.slice(0, Math.max(1, Math.round(l.length * 0.1))));
+    });
+    const inRange = (lo, hi) => stat(pts.filter((p) => p.score >= lo && p.score < hi));
+    const dates = pts.map((p) => p.date).sort();
+    state.bt = {
+      stocks: data.length,
+      from: dates[0],
+      to: dates[dates.length - 1],
+      days: Object.keys(byDay).length,
+      buckets: {
+        all: stat(pts), ge80: inRange(80, 1e9), b70: inRange(70, 80), b60: inRange(60, 70), b50: inRange(50, 60), lt50: inRange(-1e9, 50),
+        top10pct: stat(top10pct), top10: stat(top10),
+      },
+    };
+    renderBt();
+    if (state.results.length) renderScan(); // 刷新结果表里的“回测同分段命中率”
+    setStatus('回测完成。', null);
+  } catch (e) {
+    setStatus('回测失败：' + (e.message || '网络错误') + '。请检查网络后重试。', null);
+  } finally {
+    setBusy(false);
+  }
+}
+function renderBt() {
+  const bt = state.bt, B = bt.buckets, all = B.all, top = B.top10pct;
+  const row = (name, key) => {
+    const s = B[key];
+    if (!s) return `<tr><td>${name}</td><td colspan="7" class="muted">无样本</td></tr>`;
+    return `<tr><td>${name}</td><td>${s.n}</td><td>${s.b.toFixed(1)}%</td><td>${s.a.toFixed(1)}%</td><td>${s.c.toFixed(1)}%</td><td>${s.d.toFixed(1)}%</td><td class="${cls(s.oc)}">${signed(s.oc)}</td><td>${s.up.toFixed(1)}%</td></tr>`;
+  };
+  $('#btResult').innerHTML = `
+    <p class="summary">样本：${bt.stocks} 只股票 · ${bt.days} 个交易日（${bt.from} 至 ${bt.to}）· 共 ${all.n} 个“股票·交易日”样本点</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>评分分组</th><th>样本数</th><th>次日盘中触及 +5%<br>（较当日收盘）</th><th>次日收盘上涨 ≥5%<br>（较当日收盘）</th>
+          <th>次日开盘买入后<br>盘中触及 +5%</th><th>次日开盘买入后<br>盘中触及 −5%</th><th>次日开盘买入持有至收盘<br>平均涨跌幅</th><th>次日收盘价高于<br>次日开盘价的比例</th>
+        </tr></thead>
+        <tbody>
+          ${row('全部样本', 'all')}${row('每日评分前 10 名', 'top10')}${row('每日评分前 10%', 'top10pct')}
+          ${row('评分 ≥ 80', 'ge80')}${row('评分 70~80', 'b70')}${row('评分 60~70', 'b60')}${row('评分 50~60', 'b50')}${row('评分 < 50', 'lt50')}
+        </tbody>
+      </table>
+    </div>
+    <p class="note">${top ? `每日评分前 10% 的股票，次日盘中触及 +5% 的比例为 <b>${top.b.toFixed(1)}%</b>（全部样本为 ${all.b.toFixed(1)}%）；但以次日开盘价买入后，盘中触及 −5% 的比例为 <b>${top.d.toFixed(1)}%</b>（全部样本为 ${all.d.toFixed(1)}%），开盘买入持有到收盘的平均涨跌幅为 <b>${signed(top.oc)}</b>（全部样本为 ${signed(all.oc)}）。` : ''}评分高的股票更容易出现 ±5% 的大幅波动，但这并不等于买入后能稳定获利。回测只覆盖最近约 100 个交易日中的一小部分股票，不同行情阶段的结果差别很大，不能代表未来。</p>`;
+}
+
+/* ---------- 页面交互 ---------- */
+function showTab(name) {
+  document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === name));
+  document.querySelectorAll('.tab').forEach((s) => s.classList.toggle('on', s.id === 'tab-' + name));
+}
+$('#btnScan').onclick = runScan;
+$('#btnVerify').onclick = verifyTrack;
+$('#btnBt').onclick = runBacktest;
+$('#btnClear').onclick = () => {
+  if (confirm('确定清空跟踪列表？')) {
+    saveTrack([]);
+    renderTrack([]);
+  }
+};
+document.querySelectorAll('.tabs button').forEach((b) => { b.onclick = () => showTab(b.dataset.tab); });
+$('#scanBody').addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-track]');
+  if (btn) {
+    addTrack(+btn.dataset.track);
+    return;
+  }
+  if (e.target.closest('a')) return;
+  const tr = e.target.closest('tr.row');
+  if (tr) $('#det-' + tr.dataset.k).classList.toggle('show');
+});
+$('#trackBody').addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-rm]');
+  if (!btn) return;
+  const list = loadTrack().filter((t) => t.code + '|' + t.date !== btn.dataset.rm);
+  saveTrack(list);
+  renderTrack(list);
+  if (state.results.length) renderScan();
+});
+$('#legend').innerHTML = FACTORS.map((f) => `<span><i style="background:${f.color}"></i>${f.name}（满分 ${f.max}）</span>`).join('');
+renderTrack(loadTrack());
+</script>
+</body>
+</html>
