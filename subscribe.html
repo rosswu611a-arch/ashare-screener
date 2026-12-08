@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>订阅微信推送 · A股次日强势股筛选器</title>
+<style>
+  :root { --up:#d93025; --down:#1a9c5b; --line:#e3e6ea; --muted:#6b7280; --bg:#f4f5f7; --accent:#2456d6; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.6 -apple-system,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif; color:#1f2329; background:var(--bg); }
+  .wrap { max-width:520px; margin:0 auto; padding:18px 14px 30px; }
+  h1 { font-size:19px; margin:6px 0 2px; }
+  .sub { color:var(--muted); font-size:12.5px; margin-bottom:14px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin-bottom:14px; }
+  .card h2 { font-size:15px; margin:0 0 10px; }
+  .step { display:flex; gap:10px; margin:10px 0; }
+  .step .no { flex:0 0 22px; height:22px; border-radius:50%; background:var(--accent); color:#fff; font-size:12px; display:flex; align-items:center; justify-content:center; font-weight:600; margin-top:2px; }
+  .step b { color:var(--accent); }
+  .warn { background:#fff7e6; border:1px solid #ffd591; border-radius:8px; padding:12px 14px; margin-bottom:14px; }
+  .note { color:var(--muted); font-size:12px; }
+  input[type=text] { width:100%; font:15px/1.4 inherit; padding:10px 12px; border:1px solid var(--line); border-radius:8px; outline:none; }
+  input[type=text]:focus { border-color:var(--accent); }
+  button { font:inherit; padding:9px 18px; border:1px solid var(--line); border-radius:8px; background:#fff; cursor:pointer; margin-top:10px; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
+  button:disabled { opacity:.55; cursor:not-allowed; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; }
+  #msg { margin-top:10px; padding:10px 12px; border-radius:8px; font-size:13px; display:none; }
+  #msg.ok { display:block; background:#e8f6ee; border:1px solid #b7dfc6; color:#176a3e; }
+  #msg.err { display:block; background:#fdeaea; border:1px solid #f2b8b8; color:#b42318; }
+  code { background:#f0f2f5; padding:1px 6px; border-radius:4px; font-size:12.5px; }
+  a { color:var(--accent); }
+  .foot { text-align:center; margin-top:16px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>📮 订阅微信推送</h1>
+  <div class="sub">A股次日强势股筛选器 · 每日榜单自动送达你的微信 · 免费</div>
+
+  <div class="card">
+    <h2>你会收到什么</h2>
+    <p style="margin:4px 0;">每个交易日早上 <b>9:00</b>：次日强势股 <b>Top10</b> 摘要（评分、现价、近5日涨幅）<br>
+    每周六早上 <b>9:30</b>：周度「翻倍潜力」筛选 <b>Top20</b> 摘要</p>
+    <p class="note" style="margin:8px 0 0;">消息通过 Server酱 服务号「方糖」送达，消耗的是<b>你自己的</b>免费额度（5条/天），站长的额度不受影响。</p>
+  </div>
+
+  <div class="card">
+    <h2>三步完成订阅</h2>
+    <div class="step"><div class="no">1</div><div>打开 <a href="https://sct.ftqq.com" target="_blank" rel="noopener"><b>sct.ftqq.com</b></a>，用微信扫码登录，按页面引导<b>关注服务号「方糖」</b>并绑定。</div></div>
+    <div class="step"><div class="no">2</div><div>登录后在「SendKey」页复制一串 <code>SCT</code> 开头的密钥。</div></div>
+    <div class="step"><div class="no">3</div><div>把密钥粘贴到下面的输入框 → 点「发送测试消息」确认微信能收到 → 点「复制 Key」后<b>把 Key 发回给你拿到本链接的那个微信对话</b>，站长把你加入名单即完成。</div></div>
+  </div>
+
+  <div class="card">
+    <h2>绑定与测试</h2>
+    <input id="key" type="text" placeholder="粘贴你的 SendKey，例如 SCT49xxxx…" autocomplete="off" spellcheck="false">
+    <div class="row">
+      <button id="btn-test" class="primary" type="button">发送测试消息</button>
+      <button id="btn-copy" type="button">复制 Key</button>
+    </div>
+    <div id="msg"></div>
+  </div>
+
+  <div class="card">
+    <h2>隐私与退订</h2>
+    <p style="margin:4px 0;" class="note">你的 SendKey 仅用于向<b>你本人</b>的微信推送本榜单，不会用于其他用途，也不会出现在任何公开页面。想退订时，给站长发一句「退订」即可移除。</p>
+  </div>
+
+  <div class="warn"><b>免责声明：</b>推送内容为<b>通用量化研究工具</b>的自动排序摘要，仅按统一技术因子计算通用排名，不针对任何特定投资者，<b>不构成证券投资咨询服务，不提供任何个股买卖建议，不承诺任何收益</b>。历史回测命中率不代表未来，模型随时可能失效；数据来自公开接口不作保证，据此操作产生的任何损失由使用者自行承担。投资有风险，入市需谨慎。</div>
+
+  <div class="foot"><a href="index.html">← 返回筛选器首页</a></div>
+</div>
+
+<script>
+(function () {
+  var input = document.getElementById('key');
+  var btnT = document.getElementById('btn-test');
+  var btnC = document.getElementById('btn-copy');
+  var msg = document.getElementById('msg');
+
+  function show(ok, text) {
+    msg.className = ok ? 'ok' : 'err';
+    msg.textContent = text;
+  }
+
+  function validKey(k) { return /^SCT[A-Za-z0-9]{6,}$/.test(k); }
+
+  btnT.addEventListener('click', function () {
+    var key = input.value.trim();
+    if (!validKey(key)) { show(false, 'Key 格式不对：应为 SCT 开头的一串字母数字，请回到 sct.ftqq.com 的「SendKey」页复制。'); return; }
+    btnT.disabled = true;
+    show(true, '正在发送测试消息…');
+    var desp = '**这是订阅测试消息**\n\n收到即代表绑定成功。请把你的 SendKey 发回给你拿到本链接的那个微信对话，站长把你加入名单后，每日 9:00 自动推送榜单。\n\n> 通用技术因子排序，不构成投资建议，不承诺收益。';
+    fetch('https://sctapi.ftqq.com/' + encodeURIComponent(key) + '.send', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ title: 'A股筛选器·订阅测试成功', desp: desp }).toString()
+    }).then(function (r) { return r.json(); }).then(function (j) {
+      if (j && j.code === 0) {
+        show(true, '✅ 测试消息已送达！请打开微信 → 服务号「方糖」查收。收到后点「复制 Key」，把 Key 发给站长即可完成订阅。');
+      } else {
+        show(false, '❌ 推送失败：' + ((j && (j.info || j.message)) || 'Key 无效或已过期') + '。请重新登录 sct.ftqq.com 复制正确的 SendKey。');
+      }
+    }).catch(function (e) {
+      show(false, '❌ 网络异常，稍后再试一次。（' + e + '）');
+    }).finally(function () { btnT.disabled = false; });
+  });
+
+  btnC.addEventListener('click', function () {
+    var key = input.value.trim();
+    if (!validKey(key)) { show(false, '请先粘贴正确的 Key 再复制。'); return; }
+    function done() { show(true, '已复制！请回到和站长的微信对话，粘贴发送即可。'); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(key).then(done).catch(function () { fallback(); });
+    } else { fallback(); }
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = key; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); done(); } catch (e) { show(false, '复制失败，请手动长按输入框全选复制。'); }
+      document.body.removeChild(ta);
+    }
+  });
+})();
+</script>
+</body>
+</html>
