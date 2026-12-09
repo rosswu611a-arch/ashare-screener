@@ -80,14 +80,14 @@ a{color:#2456d6;text-decoration:none;}
   <p class="dist" id="dist"></p>
 </div>
 
-<div class="note">网页版为快速研究筛选：基金<b>规模</b>与<b>经理任职核验</b>不在此页进行，完整口径（规模≥2 亿、经理任职满 1 年、逐只核验）见每月 1 日自动生成的偏股基金月报。数据为天天基金公开接口，交易日净值更新后随之更新；每次点击实时拉取（约 7MB，手机流量注意）。</div>
+<div class="note">网页版为快速研究筛选：基金<b>规模</b>与<b>经理任职核验</b>不在此页进行，完整口径（规模≥2 亿、经理任职满 1 年、逐只核验）见每月 1 日自动生成的偏股基金月报。数据为<b>每日自动更新的快照</b>（天天基金公开接口，约 2MB，加载一次本次访问内复用）。</div>
 <div class="warn">免责声明：本页为公开数据的量化对比研究，仅按统一口径对公募基金历史业绩做通用排序展示，不构成基金投资建议或投资咨询服务，不承诺任何收益。基金历史业绩不预示未来表现，基金经理可能变更，市场有风险，投资须谨慎。</div>
 <p class="note"><a href="index.html">← 返回 A 股筛选器</a> · <a href="subscribe.html">订阅微信推送</a> · <a href="daily/">每日榜单</a></p>
 </div>
 
 <script>
 'use strict';
-var INT_COL = {y1: 11, y2: 12, y3: 13, ytd: 14};
+var INT_COL = {y1: 2, y2: 3, y3: 4, ytd: 5};
 var INT_LBL = {y1: '近1年', y2: '近2年', y3: '近3年', ytd: '今年以来'};
 var BENCH_CODE = '000165';
 var BENCH_NAME = '国投瑞银策略精选混合';
@@ -123,30 +123,18 @@ function loadScript(src) {
   });
 }
 
-function oneYearAgo() {
-  var d = new Date(); d.setFullYear(d.getFullYear() - 1);
-  function p(n) { return (n < 10 ? '0' : '') + n; }
-  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
-}
-
 function ensureData() {
   if (DATA_READY) return Promise.resolve();
-  var sd = oneYearAgo();
-  var ed = new Date().toISOString().slice(0, 10);
-  var url = ('https://fund.eastmoney.com/data/rankhandler.aspx?op=ph&dt=kf&ft=all' +
-    '&rs=&gs=0&sc=1nzf&st=desc&sd=' + sd + '&ed=' + ed +
-    '&qdii=&tabSubtype=,,,,,&pi=1&pn=30000&dx=1&v=' + Math.random());
-  setStatus('正在拉取基金排行（约 3.6MB，首次点击请稍候）…');
-  return loadScript(url).then(function () {
-    if (!window.rankData || !window.rankData.datas) throw new Error('排行数据为空');
-    setStatus('正在拉取基金类型表（约 3.5MB）…');
-    return loadScript('https://fund.eastmoney.com/js/fundcode_search.js');
+  setStatus('正在加载数据快照（约 2MB，本次访问内只加载一次）…');
+  return loadScript('fund/rank.js').then(function () {
+    return loadScript('fund/types.js');
   }).then(function () {
-    if (!window.r || !window.r.length) throw new Error('类型数据为空');
-    TYPE_MAP = {};
-    window.r.forEach(function (a) { TYPE_MAP[a[0]] = a[3]; });
-    ROWS = window.rankData.datas.map(function (s) { return s.split(','); });
-    window.rankData = null; window.r = null;
+    if (!window.FUND_RANK || !window.FUND_RANK.rows) throw new Error('排行快照为空');
+    if (!window.FUND_TYPES) throw new Error('类型快照为空');
+    TYPE_MAP = window.FUND_TYPES;
+    window.SNAP_DATE = window.FUND_RANK.date || '';
+    ROWS = window.FUND_RANK.rows.map(function (s) { return s.split('|'); });
+    window.FUND_RANK = null; window.FUND_TYPES = null;
     DATA_READY = true;
   });
 }
@@ -156,6 +144,12 @@ function companyOf(name) {
     if (name.indexOf(WHITELIST[i][1]) === 0) return WHITELIST[i][0];
   }
   return null;
+}
+
+function oneYearAgo() {
+  var d = new Date(); d.setFullYear(d.getFullYear() - 1);
+  function p(n) { return (n < 10 ? '0' : '') + n; }
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
 }
 
 function clsRank(base, name) {
@@ -189,7 +183,6 @@ function run() {
   var needAge = $('needAge').checked, clsA = $('clsA').checked;
 
   var cutoff = oneYearAgo();
-  var today = new Date().toISOString().slice(0, 10);
 
   var bench = null;
   for (var i = 0; i < ROWS.length; i++) {
@@ -229,7 +222,7 @@ function run() {
     if (!okType) continue;
     if (exMetal && /黄金|白银|贵金属|商品/.test(name)) continue;
     if (exBond && /债/.test(name)) continue;
-    if (needAge && row[16] && row[16] > cutoff) continue;
+    if (needAge && row[6] && row[6] > cutoff) continue;
     var co = companyOf(name);
     if (coMode === 'wl' && !co) continue;
     var base = name.replace(/[A-Z]{1,2}$/, '').trim();
@@ -262,10 +255,10 @@ function run() {
       '<td class="name"><b>' + esc(r3[1]) + '</b><span>' + esc(r3[0]) +
       ' · ' + esc(co2) + ' · ' + esc(TYPE_MAP[r3[0]] || '') + '</span></td>' +
       '<td>' + pctHtml(num(r3[col])) + '</td>' +
-      '<td>' + pctHtml(num(r3[11])) + '</td>' +
-      '<td>' + pctHtml(num(r3[14])) + '</td>' +
-      '<td>' + pctHtml(num(r3[12])) + '</td>' +
-      '<td>' + esc(r3[16] || '—') + '</td></tr>';
+      '<td>' + pctHtml(num(r3[2])) + '</td>' +
+      '<td>' + pctHtml(num(r3[5])) + '</td>' +
+      '<td>' + pctHtml(num(r3[3])) + '</td>' +
+      '<td>' + esc(r3[6] || '—') + '</td></tr>';
   }
   h += '</tbody>';
   $('tbl').innerHTML = h;
@@ -275,7 +268,7 @@ function run() {
   $('benchCard').innerHTML = '📊 <b>基准</b>：' + esc(BENCH_NAME) + '（' + BENCH_CODE +
     '）' + esc(lbl) + ' ' + (bench == null ? '—' : bench.toFixed(2) + '%') +
     '<br>🎯 <b>门槛</b>：' + esc(benchNote) + '；入选 <b>' + out.length +
-    '</b> 只（数据日期 ' + (out.length ? esc(out[0][3]) : '—') + '）';
+    '</b> 只（数据快照 ' + esc(window.SNAP_DATE || (out.length ? esc(out[0][7]) : '—')) + '）';
   $('result').hidden = out.length === 0;
   setStatus(out.length
     ? '筛选完成：' + out.length + ' 只（按' + lbl + '降序）'
