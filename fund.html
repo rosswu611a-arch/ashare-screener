@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>偏股基金快速筛选 · 一点就出结果</title>
+<style>
+body{font-family:-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;margin:0;background:#fff;color:#1f2329;}
+.wrap{max-width:680px;margin:0 auto;padding:16px 12px 30px;}
+h1{font-size:21px;margin:14px 0 4px;}
+.meta{color:#6b7280;font-size:13px;margin:0 0 16px;}
+.card{border:1px solid #e3e6ea;border-radius:10px;padding:14px 14px 6px;margin:0 0 14px;}
+.card label.lbl{display:block;font-size:13px;color:#374151;font-weight:600;margin:10px 0 6px;}
+.card .opt{display:block;font-size:13.5px;color:#3a3f47;margin:6px 0;line-height:1.6;}
+select,input[type=number]{font-size:14px;padding:7px 8px;border:1px solid #d3d8de;border-radius:6px;max-width:100%;}
+input[type=number]{width:90px;}
+button{display:block;width:100%;margin:14px 0 10px;padding:12px;font-size:16px;font-weight:700;color:#fff;background:#2456d6;border:0;border-radius:8px;cursor:pointer;}
+button:active{background:#1c46b5;}
+#status{color:#6b7280;font-size:13px;margin:6px 0 10px;min-height:16px;}
+#benchCard{background:#f0f4ff;border:1px solid #c7d6f5;border-radius:8px;padding:10px 12px;font-size:13.5px;line-height:1.9;margin:0 0 12px;}
+table{width:100%;border-collapse:collapse;font-size:13px;}
+th{padding:7px 5px;background:#f4f5f7;color:#6b7280;border-bottom:1px solid #e3e6ea;white-space:nowrap;font-weight:600;}
+td{padding:7px 5px;border-bottom:1px solid #eef0f3;color:#3a3f47;white-space:nowrap;text-align:center;}
+td.name{text-align:left;max-width:190px;white-space:normal;}
+td.name b{font-size:13px;}
+td.name span{color:#6b7280;font-size:11px;display:block;}
+.up{color:#d93025;font-weight:700;} .down{color:#1a7f37;font-weight:700;}
+.dist{color:#6b7280;font-size:12.5px;margin:10px 0;}
+.note{color:#6b7280;font-size:12.5px;line-height:1.8;margin:10px 0;}
+.warn{margin:14px 0;padding:11px 13px;background:#fff7e6;border:1px solid #ffd591;border-radius:6px;font-size:12.5px;line-height:1.8;color:#8c5b1f;}
+a{color:#2456d6;text-decoration:none;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>📊 偏股基金快速筛选</h1>
+<p class="meta">选区间 → 选门槛 → 一点就出结果 · 数据：天天基金公开接口 · 公众号 Mn的冒险</p>
+
+<div class="card">
+  <label class="lbl">① 收益区间</label>
+  <select id="interval">
+    <option value="y1" selected>近 1 年</option>
+    <option value="ytd">今年以来</option>
+    <option value="y2">近 2 年</option>
+    <option value="y3">近 3 年</option>
+  </select>
+
+  <label class="lbl">② 收益门槛</label>
+  <label class="opt"><input type="radio" name="mode" value="bench" checked>
+    基准一倍：≥ 国投瑞银策略精选混合（000165）同区间收益 × 2（基准 ≤ 0 时按"正收益"入选）</label>
+  <label class="opt"><input type="radio" name="mode" value="custom">
+    自定义：同区间收益 ≥ <input id="customPct" type="number" value="10" step="0.5"> %</label>
+
+  <label class="lbl">③ 要几个</label>
+  <input id="topN" type="number" value="50" min="1" max="200"> 只
+
+  <label class="lbl">④ 基金类型（可多选）</label>
+  <label class="opt"><input type="checkbox" class="ftype" value="混合型-偏股" checked> 混合型-偏股</label>
+  <label class="opt"><input type="checkbox" class="ftype" value="股票型" checked> 股票型</label>
+  <label class="opt"><input type="checkbox" class="ftype" value="混合型-灵活" checked> 混合型-灵活</label>
+  <label class="opt"><input type="checkbox" class="ftype" value="混合型-平衡"> 混合型-平衡</label>
+
+  <label class="lbl">⑤ 公司范围</label>
+  <label class="opt"><input type="radio" name="co" value="wl" checked> 白名单优质公司（易方达 · 国投瑞银 · 大摩 等 25 家）</label>
+  <label class="opt"><input type="radio" name="co" value="all"> 不限公司</label>
+
+  <label class="lbl">⑥ 剔除与去重</label>
+  <label class="opt"><input type="checkbox" id="exMetal" checked> 剔除黄金/白银等贵金属商品类基金</label>
+  <label class="opt"><input type="checkbox" id="exBond" checked> 剔除名称含"债"的基金（挡偏债混合）</label>
+  <label class="opt"><input type="checkbox" id="needAge" checked> 成立满 1 年</label>
+  <label class="opt"><input type="checkbox" id="clsA" checked> 同名基金只看 A 类</label>
+
+  <button id="go">🔍 一键筛选</button>
+  <p id="status"></p>
+</div>
+
+<div id="benchCard" hidden></div>
+<div id="result" hidden>
+  <table id="tbl"></table>
+  <p class="dist" id="dist"></p>
+</div>
+
+<div class="note">网页版为快速研究筛选：基金<b>规模</b>与<b>经理任职核验</b>不在此页进行，完整口径（规模≥2 亿、经理任职满 1 年、逐只核验）见每月 1 日自动生成的偏股基金月报。数据为天天基金公开接口，交易日净值更新后随之更新；每次点击实时拉取（约 7MB，手机流量注意）。</div>
+<div class="warn">免责声明：本页为公开数据的量化对比研究，仅按统一口径对公募基金历史业绩做通用排序展示，不构成基金投资建议或投资咨询服务，不承诺任何收益。基金历史业绩不预示未来表现，基金经理可能变更，市场有风险，投资须谨慎。</div>
+<p class="note"><a href="index.html">← 返回 A 股筛选器</a> · <a href="subscribe.html">订阅微信推送</a> · <a href="daily/">每日榜单</a></p>
+</div>
+
+<script>
+'use strict';
+var INT_COL = {y1: 11, y2: 12, y3: 13, ytd: 14};
+var INT_LBL = {y1: '近1年', y2: '近2年', y3: '近3年', ytd: '今年以来'};
+var BENCH_CODE = '000165';
+var BENCH_NAME = '国投瑞银策略精选混合';
+var WHITELIST = [
+  ['易方达基金', '易方达'], ['国投瑞银基金', '国投瑞银'],
+  ['摩根士丹利基金（大摩）', '大摩'], ['摩根士丹利基金（大摩）', '摩根士丹利'],
+  ['华夏基金', '华夏'], ['嘉实基金', '嘉实'], ['富国基金', '富国'],
+  ['广发基金', '广发'], ['汇添富基金', '汇添富'], ['南方基金', '南方'],
+  ['招商基金', '招商'], ['工银瑞信基金', '工银'], ['兴证全球基金', '兴全'],
+  ['中欧基金', '中欧'], ['交银施罗德基金', '交银'], ['鹏华基金', '鹏华'],
+  ['博时基金', '博时'], ['景顺长城基金', '景顺长城'], ['银华基金', '银华'],
+  ['华安基金', '华安'], ['国泰基金', '国泰'], ['大成基金', '大成'],
+  ['华商基金', '华商'], ['万家基金', '万家'], ['睿远基金', '睿远'],
+  ['泉果基金', '泉果']
+];
+var DATA_READY = false, ROWS = null, TYPE_MAP = null;
+
+function $(id) { return document.getElementById(id); }
+function setStatus(s) { $('status').textContent = s; }
+
+function esc(s) {
+  return String(s == null ? '' : s).replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function loadScript(src) {
+  return new Promise(function (res, rej) {
+    var s = document.createElement('script');
+    s.src = src; s.charset = 'utf-8';
+    s.onload = function () { res(); };
+    s.onerror = function () { rej(new Error('加载失败：' + src.slice(0, 60))); };
+    document.head.appendChild(s);
+  });
+}
+
+function oneYearAgo() {
+  var d = new Date(); d.setFullYear(d.getFullYear() - 1);
+  function p(n) { return (n < 10 ? '0' : '') + n; }
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+}
+
+function ensureData() {
+  if (DATA_READY) return Promise.resolve();
+  var sd = oneYearAgo();
+  var ed = new Date().toISOString().slice(0, 10);
+  var url = ('https://fund.eastmoney.com/data/rankhandler.aspx?op=ph&dt=kf&ft=all' +
+    '&rs=&gs=0&sc=1nzf&st=desc&sd=' + sd + '&ed=' + ed +
+    '&qdii=&tabSubtype=,,,,,&pi=1&pn=30000&dx=1&v=' + Math.random());
+  setStatus('正在拉取基金排行（约 3.6MB，首次点击请稍候）…');
+  return loadScript(url).then(function () {
+    if (!window.rankData || !window.rankData.datas) throw new Error('排行数据为空');
+    setStatus('正在拉取基金类型表（约 3.5MB）…');
+    return loadScript('https://fund.eastmoney.com/js/fundcode_search.js');
+  }).then(function () {
+    if (!window.r || !window.r.length) throw new Error('类型数据为空');
+    TYPE_MAP = {};
+    window.r.forEach(function (a) { TYPE_MAP[a[0]] = a[3]; });
+    ROWS = window.rankData.datas.map(function (s) { return s.split(','); });
+    window.rankData = null; window.r = null;
+    DATA_READY = true;
+  });
+}
+
+function companyOf(name) {
+  for (var i = 0; i < WHITELIST.length; i++) {
+    if (name.indexOf(WHITELIST[i][1]) === 0) return WHITELIST[i][0];
+  }
+  return null;
+}
+
+function clsRank(base, name) {
+  if (name === base) return 0;
+  var tail = name.slice(base.length);
+  if (tail === 'A') return 1;
+  return 9;
+}
+
+function num(v) {
+  var x = parseFloat(v);
+  return (x !== x) ? null : x;  // NaN → null
+}
+
+function pctHtml(v) {
+  if (v == null) return '—';
+  var cls = v > 0 ? 'up' : (v < 0 ? 'down' : '');
+  return '<span class="' + cls + '">' + v.toFixed(2) + '%</span>';
+}
+
+function run() {
+  var itv = $('interval').value;
+  var col = INT_COL[itv], lbl = INT_LBL[itv];
+  var mode = document.querySelector('input[name=mode]:checked').value;
+  var topN = Math.max(1, Math.min(200, parseInt($('topN').value, 10) || 50));
+  var types = {};
+  var boxes = document.querySelectorAll('.ftype:checked');
+  for (var i = 0; i < boxes.length; i++) types[boxes[i].value] = true;
+  var coMode = document.querySelector('input[name=co]:checked').value;
+  var exMetal = $('exMetal').checked, exBond = $('exBond').checked;
+  var needAge = $('needAge').checked, clsA = $('clsA').checked;
+
+  var cutoff = oneYearAgo();
+  var today = new Date().toISOString().slice(0, 10);
+
+  var bench = null;
+  for (var i = 0; i < ROWS.length; i++) {
+    if (ROWS[i][0] === BENCH_CODE) { bench = num(ROWS[i][col]); break; }
+  }
+  if (bench == null) {
+    setStatus('基准基金（000165）暂无该区间数据，无法按基准一倍筛选；请改用自定义门槛。');
+    if (mode === 'bench') return;
+  }
+  var threshold;
+  var benchNote;
+  if (mode === 'bench') {
+    threshold = bench > 0 ? bench * 2 : 0;
+    benchNote = bench > 0
+      ? '基准同区间 ' + bench.toFixed(2) + '%，门槛 = 2 × 基准 = ' + threshold.toFixed(2) + '%'
+      : '基准同区间 ' + bench.toFixed(2) + '%（≤ 0），按"正收益即显著跑赢"入选';
+  } else {
+    threshold = parseFloat($('customPct').value) || 0;
+    benchNote = '自定义门槛：' + lbl + ' ≥ ' + threshold + '%';
+  }
+
+  setStatus('筛选中…（共 ' + ROWS.length + ' 只基金）');
+  var byBase = {};
+  var kept = [];
+  for (var k = 0; k < ROWS.length; k++) {
+    var row = ROWS[k];
+    var code = row[0], name = row[1];
+    var val = num(row[col]);
+    if (val == null || val < threshold) continue;
+    var t = TYPE_MAP[code];
+    if (!t) continue;
+    var okType = false;
+    if (types['混合型-偏股'] && t === '混合型-偏股') okType = true;
+    if (types['股票型'] && t.indexOf('股票型') === 0 && t !== '股票型-指数量化') okType = true;
+    if (types['混合型-灵活'] && t === '混合型-灵活') okType = true;
+    if (types['混合型-平衡'] && t === '混合型-平衡') okType = true;
+    if (!okType) continue;
+    if (exMetal && /黄金|白银|贵金属|商品/.test(name)) continue;
+    if (exBond && /债/.test(name)) continue;
+    if (needAge && row[16] && row[16] > cutoff) continue;
+    var co = companyOf(name);
+    if (coMode === 'wl' && !co) continue;
+    var base = name.replace(/[A-Z]{1,2}$/, '').trim();
+    var cur = byBase[base];
+    if (clsA) {
+      if (cur) {
+        if (clsRank(base, name) < clsRank(base, cur[1])) byBase[base] = row;
+      } else byBase[base] = row;
+    } else kept.push(row);
+  }
+  if (clsA) { for (var b in byBase) kept.push(byBase[b]); }
+
+  kept.sort(function (a, b2) { return num(b2[col]) - num(a[col]); });
+  var out = kept.slice(0, topN);
+
+  var dist = {};
+  out.forEach(function (r2) {
+    var c = companyOf(r2[1]) || '其他';
+    dist[c] = (dist[c] || 0) + 1;
+  });
+  var distArr = Object.keys(dist).map(function (c) { return [c, dist[c]]; });
+  distArr.sort(function (a, b2) { return b2[1] - a[1]; });
+
+  var h = '<thead><tr><th>#</th><th style="text-align:left;">基金</th><th>' + lbl +
+    '</th><th>近1年</th><th>今年以来</th><th>近2年</th><th>成立</th></tr></thead><tbody>';
+  for (var j = 0; j < out.length; j++) {
+    var r3 = out[j];
+    var co2 = companyOf(r3[1]) || '—';
+    h += '<tr><td>' + (j + 1) + '</td>' +
+      '<td class="name"><b>' + esc(r3[1]) + '</b><span>' + esc(r3[0]) +
+      ' · ' + esc(co2) + ' · ' + esc(TYPE_MAP[r3[0]] || '') + '</span></td>' +
+      '<td>' + pctHtml(num(r3[col])) + '</td>' +
+      '<td>' + pctHtml(num(r3[11])) + '</td>' +
+      '<td>' + pctHtml(num(r3[14])) + '</td>' +
+      '<td>' + pctHtml(num(r3[12])) + '</td>' +
+      '<td>' + esc(r3[16] || '—') + '</td></tr>';
+  }
+  h += '</tbody>';
+  $('tbl').innerHTML = h;
+  $('dist').textContent = '公司分布：' +
+    distArr.map(function (d) { return d[0] + ' ' + d[1] + ' 只'; }).join(' · ');
+  $('benchCard').hidden = false;
+  $('benchCard').innerHTML = '📊 <b>基准</b>：' + esc(BENCH_NAME) + '（' + BENCH_CODE +
+    '）' + esc(lbl) + ' ' + (bench == null ? '—' : bench.toFixed(2) + '%') +
+    '<br>🎯 <b>门槛</b>：' + esc(benchNote) + '；入选 <b>' + out.length +
+    '</b> 只（数据日期 ' + (out.length ? esc(out[0][3]) : '—') + '）';
+  $('result').hidden = out.length === 0;
+  setStatus(out.length
+    ? '筛选完成：' + out.length + ' 只（按' + lbl + '降序）'
+    : '没有符合条件的基金：可降低门槛、放宽类型或改选"不限公司"。');
+}
+
+$('go').addEventListener('click', function () {
+  $('go').disabled = true;
+  ensureData().then(function () { run(); })
+    .catch(function (e) { setStatus('❌ ' + e.message + '（多为网络波动，稍后重试即可）'); })
+    .then(function () { $('go').disabled = false; });
+});
+</script>
+</body>
+</html>
