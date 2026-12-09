@@ -67,6 +67,7 @@ a{color:#2456d6;text-decoration:none;}
   <label class="lbl">⑥ 剔除与去重</label>
   <label class="opt"><input type="checkbox" id="exMetal" checked> 剔除黄金/白银等贵金属商品类基金</label>
   <label class="opt"><input type="checkbox" id="exBond" checked> 剔除名称含"债"的基金（挡偏债混合）</label>
+  <label class="opt"><input type="checkbox" id="exSuspend" checked> 剔除暂停申购/封闭的基金（限大额照常入选）</label>
   <label class="opt"><input type="checkbox" id="needAge" checked> 成立满 1 年</label>
   <label class="opt"><input type="checkbox" id="clsA" checked> 同名基金只看 A 类</label>
 
@@ -180,6 +181,7 @@ function run() {
   for (var i = 0; i < boxes.length; i++) types[boxes[i].value] = true;
   var coMode = document.querySelector('input[name=co]:checked').value;
   var exMetal = $('exMetal').checked, exBond = $('exBond').checked;
+  var exSuspend = $('exSuspend').checked;
   var needAge = $('needAge').checked, clsA = $('clsA').checked;
 
   var cutoff = oneYearAgo();
@@ -222,6 +224,7 @@ function run() {
     if (!okType) continue;
     if (exMetal && /黄金|白银|贵金属|商品/.test(name)) continue;
     if (exBond && /债/.test(name)) continue;
+    if (exSuspend && row[8] && /暂停申购|封闭/.test(row[8])) continue;
     if (needAge && row[6] && row[6] > cutoff) continue;
     var co = companyOf(name);
     if (coMode === 'wl' && !co) continue;
