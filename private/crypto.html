@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>数字资产月度观察（私密）</title><style>
+*{box-sizing:border-box} body{margin:0;font:14px/1.7 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:#1f2329;background:#f4f5f7}
+.wrap{max-width:660px;margin:0 auto;padding:20px 14px 40px}
+h1{font-size:19px;margin:0 0 2px}.sub{color:#6b7280;font-size:12px;margin-bottom:12px}
+.card{background:#fff;border:1px solid #e3e6ea;border-radius:12px;padding:16px;margin-bottom:14px}
+.tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.tab{padding:7px 12px;border-radius:9px;border:1px solid #e3e6ea;background:#f8f9fb;cursor:pointer;font-size:13px}
+.tab.on{background:#2456d6;color:#fff;border-color:#2456d6;font-weight:600}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th,td{padding:5px 6px;border-bottom:1px solid #eef0f3;text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}th{color:#6b7280;font-weight:500}
+.up{color:#c0392b}.down{color:#1a9c5b}.note{color:#6b7280;font-size:12px}
+.warn{background:#fff7e6;border:1px solid #ffd591;border-radius:10px;padding:9px 11px;font-size:12px;color:#8c5b1f;margin-top:12px}
+#gate{max-width:340px;margin:80px auto;text-align:center}
+#gate input{font:inherit;padding:9px 12px;border:1px solid #d6dae0;border-radius:9px;width:200px}
+#gate button{font:inherit;padding:9px 18px;border:none;border-radius:9px;background:#2456d6;color:#fff;cursor:pointer}
+#gateErr{color:#c0392b;font-size:13px;min-height:1.2em;margin:8px 0}
+a{color:#2456d6}
+</style></head><body>
+<div id="gate" class="card">
+  <h1>🔒 数字资产月度观察</h1>
+  <div class="sub">小市值现货月报口径 · 每月 1 日更新 · 请输入密码</div>
+  <input type="password" id="pw" placeholder="访问密码" autofocus>
+  <button onclick="unlock()">进入</button>
+  <div id="gateErr"></div>
+  <div class="note"><label><input type="checkbox" id="remember" checked> 本机记住密码</label></div>
+</div>
+<div class="wrap" id="app" style="display:none">
+  <h1>🪙 数字资产月度观察 <span class="sub" id="issue"></span></h1>
+  <div class="sub">数据来源：数字资产现货月报（研究演示口径，<b>不是推荐</b>）</div>
+  <div id="box"></div>
+  <div class="warn">数字资产价格剧烈波动，可能损失全部本金；小市值标的流动性差、归零风险高。
+  内容为通用量化筛选的研究演示，不构成投资建议。历史不代表未来。</div>
+  <p class="note"><a href="https://rosswu611a-arch.github.io/ashare-screener/">返回筛选器首页</a></p>
+</div>
+<script>
+"use strict";
+
+const SALT='alts-private-v1', PAYLOAD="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";
+async function derive(keyBytes,len){
+  const blocks=[]; let total=0;
+  for(let c=0; total<len; c++){
+    const d=new Uint8Array(keyBytes.length+4); d.set(keyBytes);
+    new DataView(d.buffer).setUint32(keyBytes.length,c);
+    blocks.push(new Uint8Array(await crypto.subtle.digest('SHA-256',d)));
+    total+=blocks[blocks.length-1].length;
+  }
+  const out=new Uint8Array(total); let o=0;
+  for(const b of blocks){ out.set(b,o); o+=b.length; }
+  return out;
+}
+async function decrypt(b64,pass,salt){
+  const key=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(salt+'|'+pass)));
+  const bin=atob(b64), ct=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++) ct[i]=bin.charCodeAt(i);
+  const ks=await derive(key,ct.length);
+  const pt=new Uint8Array(ct.length);
+  for(let i=0;i<ct.length;i++) pt[i]=ct[i]^ks[i];
+  return new TextDecoder().decode(pt);
+}
+
+function esc(s){return String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+function table(rows){
+  if(!rows||!rows.length) return '<div class="note">无数据</div>';
+  const head=["名称","代码","价格$","市值$","7天%","30天%","距ATH%","首次记录"];
+  return "<table><tr>"+head.map(h=>`<th>${h}</th>`).join("")+"</tr>"+
+    rows.map(r=>"<tr>"+r.map((v,i)=>{
+      const num=parseFloat(v);
+      const cls=(!isNaN(num)&&i>=4&&i<=6)?(num<0?"down":"up"):"";
+      return `<td class="${cls}">${esc(v)}</td>`;}).join("")+"</tr>").join("")+"</table>";
+}
+function render(d){
+  document.getElementById("gate").style.display="none";
+  document.getElementById("app").style.display="";
+  document.getElementById("issue").textContent="· "+d.issue;
+  document.getElementById("box").innerHTML=d.tiers.map(t=>
+    `<div class="card"><h2 style="font-size:15px;margin:0 0 8px">${esc(t.tier)}</h2>${table(t.rows)}</div>`).join("");
+}
+async function unlock(){
+  const pw=document.getElementById("pw").value;
+  if(!pw){document.getElementById("gateErr").textContent="请输入密码";return;}
+  try{
+    const data=JSON.parse(await decrypt(PAYLOAD,pw,SALT));
+    if(document.getElementById("remember").checked) localStorage.setItem("priv_pw",pw);
+    render(data);
+  }catch(e){document.getElementById("gateErr").textContent="密码不对，再试试";}
+}
+document.getElementById("pw").addEventListener("keydown",e=>{if(e.key==="Enter")unlock();});
+(function(){
+  const saved=localStorage.getItem("priv_pw");
+  if(saved){document.getElementById("pw").value=saved;unlock();}
+})();
+</script></body></html>

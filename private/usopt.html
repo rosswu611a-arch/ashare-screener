@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>期权周度观察（私密）</title><style>
+*{box-sizing:border-box} body{margin:0;font:14px/1.7 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:#1f2329;background:#f4f5f7}
+.wrap{max-width:660px;margin:0 auto;padding:20px 14px 40px}
+h1{font-size:19px;margin:0 0 2px}.sub{color:#6b7280;font-size:12px;margin-bottom:12px}
+.card{background:#fff;border:1px solid #e3e6ea;border-radius:12px;padding:16px;margin-bottom:14px}
+.tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.tab{padding:7px 12px;border-radius:9px;border:1px solid #e3e6ea;background:#f8f9fb;cursor:pointer;font-size:13px}
+.tab.on{background:#2456d6;color:#fff;border-color:#2456d6;font-weight:600}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th,td{padding:5px 6px;border-bottom:1px solid #eef0f3;text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}th{color:#6b7280;font-weight:500}
+.up{color:#c0392b}.down{color:#1a9c5b}.note{color:#6b7280;font-size:12px}
+.warn{background:#fff7e6;border:1px solid #ffd591;border-radius:10px;padding:9px 11px;font-size:12px;color:#8c5b1f;margin-top:12px}
+#gate{max-width:340px;margin:80px auto;text-align:center}
+#gate input{font:inherit;padding:9px 12px;border:1px solid #d6dae0;border-radius:9px;width:200px}
+#gate button{font:inherit;padding:9px 18px;border:none;border-radius:9px;background:#2456d6;color:#fff;cursor:pointer}
+#gateErr{color:#c0392b;font-size:13px;min-height:1.2em;margin:8px 0}
+a{color:#2456d6}
+</style></head><body>
+<div id="gate" class="card">
+  <h1>🔒 期权周度观察</h1>
+  <div class="sub">美股期权十倍口径 · 每周六更新 · 请输入密码</div>
+  <input type="password" id="pw" placeholder="访问密码" autofocus>
+  <button onclick="unlock()">进入</button>
+  <div id="gateErr"></div>
+  <div class="note"><label><input type="checkbox" id="remember" checked> 本机记住密码</label></div>
+</div>
+<div class="wrap" id="app" style="display:none">
+  <h1>🚀 期权周度观察 <span class="sub" id="issue"></span></h1>
+  <div class="sub">数据来源：美股期权十倍口径周报（市场定价推算概率，<b>不是预测</b>，更不是建议）</div>
+  <div class="tabs" id="tabs">
+    <div class="tab on" data-t="short">⏱ 短期趋势</div>
+    <div class="tab" data-t="long">🔭 长期趋势</div>
+    <div class="tab" data-t="cheap">💰 较便宜期权</div>
+    <div class="tab" data-t="events">📅 事件</div>
+  </div>
+  <div class="card" id="box"></div>
+  <div class="warn">「十倍概率」为期权市场定价推算的触达概率，仅供研究演示，不构成证券/期货投资咨询或建议；
+  期权高风险，可能损失全部权利金。历史不代表未来。</div>
+  <p class="note"><a href="https://rosswu611a-arch.github.io/ashare-screener/">返回筛选器首页</a></p>
+</div>
+<script>
+"use strict";
+
+const SALT='alts-private-v1', PAYLOAD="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";
+async function derive(keyBytes,len){
+  const blocks=[]; let total=0;
+  for(let c=0; total<len; c++){
+    const d=new Uint8Array(keyBytes.length+4); d.set(keyBytes);
+    new DataView(d.buffer).setUint32(keyBytes.length,c);
+    blocks.push(new Uint8Array(await crypto.subtle.digest('SHA-256',d)));
+    total+=blocks[blocks.length-1].length;
+  }
+  const out=new Uint8Array(total); let o=0;
+  for(const b of blocks){ out.set(b,o); o+=b.length; }
+  return out;
+}
+async function decrypt(b64,pass,salt){
+  const key=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(salt+'|'+pass)));
+  const bin=atob(b64), ct=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++) ct[i]=bin.charCodeAt(i);
+  const ks=await derive(key,ct.length);
+  const pt=new Uint8Array(ct.length);
+  for(let i=0;i<ct.length;i++) pt[i]=ct[i]^ks[i];
+  return new TextDecoder().decode(pt);
+}
+
+const HEAD={short:["代码","名称","方向","到期日","剩余天","行权价","权利金$","十倍概率%","需涨%","周Δ概率"],
+            long:["代码","名称","方向","到期日","剩余天","行权价","权利金$","十倍概率%","需涨%","周Δ概率"],
+            cheap:["代码","名称","方向","到期日","剩余天","行权价","权利金$","十倍概率%","需涨%","周Δ概率"]};
+const NOTE={short:"短期口径：剩余天数 ≤ 45 天的合约，按十倍概率排序（前 5）",
+            long:"长期口径：剩余天数 ≥ 90 天的合约，按十倍概率排序（前 5）",
+            cheap:"便宜口径：权利金最低的合约（前 5）——便宜不等于划算，注意流动性",
+            events:"事件口径：未来财报日与期权到期日历（各取最近 12 条）"};
+function esc(s){return String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+function table(head,rows){
+  if(!rows||!rows.length) return '<div class="note">本期无符合条件的数据</div>';
+  return "<table><tr>"+head.map(h=>`<th>${esc(h)}</th>`).join("")+"</tr>"+
+    rows.map(r=>"<tr>"+r.map((v,i)=>{
+      let s=esc(v); 
+      if(typeof v==="string"&&(v.startsWith("-")||v.startsWith("−"))&&/[%‰]?$/.test(v))s=`<span class="down">${s}</span>`;
+      return `<td>${s}</td>`;}).join("")+"</tr>").join("")+"</table>";
+}
+function render(d){
+  document.getElementById("gate").style.display="none";
+  document.getElementById("app").style.display="";
+  document.getElementById("issue").textContent="· "+d.issue+" 期";
+  let cur="short";
+  function show(t){
+    cur=t;
+    document.querySelectorAll(".tab").forEach(e=>e.classList.toggle("on",e.dataset.t===t));
+    const box=document.getElementById("box");
+    if(t==="events"){
+      box.innerHTML=`<div class="note">${NOTE.events}</div>`+
+        "<h3 style='font-size:14px;margin:10px 0 4px'>📅 财报日历</h3>"+
+        table(["代码","名称","财报日"],d.earnings)+
+        "<h3 style='font-size:14px;margin:14px 0 4px'>⏳ 期权到期日历</h3>"+
+        table(["代码","名称","到期日","剩余天"],d.expiries);
+    }else{
+      box.innerHTML=`<div class="note">${NOTE[t]}</div>`+table(HEAD[t],d[t]);
+    }
+  }
+  document.querySelectorAll(".tab").forEach(e=>e.onclick=()=>show(e.dataset.t));
+  show(cur);
+}
+async function unlock(){
+  const pw=document.getElementById("pw").value;
+  if(!pw){document.getElementById("gateErr").textContent="请输入密码";return;}
+  try{
+    const data=JSON.parse(await decrypt(PAYLOAD,pw,SALT));
+    if(document.getElementById("remember").checked) localStorage.setItem("priv_pw",pw);
+    render(data);
+  }catch(e){document.getElementById("gateErr").textContent="密码不对，再试试";}
+}
+document.getElementById("pw").addEventListener("keydown",e=>{if(e.key==="Enter")unlock();});
+(function(){
+  const saved=localStorage.getItem("priv_pw");
+  if(saved){document.getElementById("pw").value=saved;unlock();}
+})();
+</script></body></html>
