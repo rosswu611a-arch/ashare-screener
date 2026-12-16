@@ -24,11 +24,15 @@ a{color:#2456d6}
 .filters input[type=number]{width:70px}
 tr.more td{white-space:normal;text-align:left;background:#fafbfc;font-size:12px;color:#374151}
 tbody tr.data{cursor:pointer}
+.fgroup{margin:4px 0 2px;font-weight:600;color:#374151;font-size:12.5px}
+th{cursor:pointer;user-select:none;white-space:nowrap}
+th .dir{font-size:10px;color:#2456d6}
 </style></head><body><div class="wrap">
 <h1>📈 周度翻倍名单 · 手动筛选 <span class="sub" id="issue"></span></h1>
 <div class="sub">数据来源：周度翻倍筛选 Top20（通用量化研究工具的自动排序，不构成投资建议）· 点行展开买点/卖点</div>
 <div class="card">
   <div class="filters">
+    <div class="fgroup">🔍 基础</div>
     <input type="text" id="q" placeholder="搜代码/名称">
     <select id="ind"><option value="">全部行业</option></select>
     <label>综合分≥ <input type="number" id="score" placeholder="0"></label>
@@ -40,6 +44,20 @@ tbody tr.data{cursor:pointer}
       <option value="mcap">按市值</option>
     </select>
     <span class="note" id="cnt"></span>
+    <div class="fgroup">📊 技术面</div>
+    <label>RSI14 <input type="number" id="rsiMin" placeholder="0" style="width:56px"> ~
+      <input type="number" id="rsiMax" placeholder="100" style="width:56px"></label>
+    <label>MACD柱 <select id="macd"><option value="">不限</option><option value="pos">红柱（多头）</option><option value="neg">绿柱（空头）</option></select></label>
+    <label>120日涨幅≥ <input type="number" id="g120" placeholder="-100"></label>
+    <label>20日均成交额≥ <input type="number" id="amt" placeholder="0">万</label>
+    <label>年化波动率≤ <input type="number" id="vol" placeholder="不限"></label>
+    <div class="fgroup">💰 基本面</div>
+    <label>PE(动)≤ <input type="number" id="pe" placeholder="不限">（仅盈利）</label>
+    <label>PB≤ <input type="number" id="pb" placeholder="不限"></label>
+    <label>营收同比≥ <input type="number" id="rev" placeholder="-100">%</label>
+    <label>净利同比≥ <input type="number" id="profit" placeholder="-100">%</label>
+    <label>总市值 <input type="number" id="mcapMin" placeholder="0" style="width:56px"> ~
+      <input type="number" id="mcapMax" placeholder="不限" style="width:64px"> 亿</label>
   </div>
   <div style="overflow-x:auto"><table id="tbl"></table></div>
 </div>
@@ -54,40 +72,75 @@ const HEAD=["排名","代码","名称","行业","现价","综合分","翻倍时�
 function esc(s){return String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
 function num(v){const n=parseFloat(v);return isNaN(n)?null:n;}
 let openIdx=null;
+let sortCol=null, sortDir=-1;
+const COLMAP={"排名":"排名","代码":"代码","名称":"名称","行业":"行业","现价":"现价","综合分":"综合分","翻倍时间(月)":"预计翻倍时间(月,估算)","60日涨幅%":"60日涨幅%","PE(动)":"PE(动)","总市值(亿)":"总市值(亿元)","RSI14":"RSI14"};
+function ge(v,min){const n=num(v);return n!=null&&min!=null&&n>=min;}
+function le(v,max){const n=num(v);return n!=null&&max!=null&&n<=max;}
+function posLe(v,max){const n=num(v);return n!=null&&n>0&&max!=null&&n<=max;}
+function inRange(v,min,max){const n=num(v);if(n==null)return false;if(min!=null&&n<min)return false;if(max!=null&&n>max)return false;return true;}
 function filtered(){
-  const q=document.getElementById("q").value.trim();
-  const ind=document.getElementById("ind").value;
-  const sMin=num(document.getElementById("score").value);
-  const gMin=num(document.getElementById("g60").value);
+  const g=id=>document.getElementById(id).value.trim();
+  const q=g("q"), ind=g("ind");
+  const sMin=num(g("score")), g60Min=num(g("g60"));
+  const rsiMin=num(g("rsiMin")), rsiMax=num(g("rsiMax"));
+  const macd=g("macd");
+  const g120Min=num(g("g120")), amtMin=num(g("amt")), volMax=num(g("vol"));
+  const peMax=num(g("pe")), pbMax=num(g("pb"));
+  const revMin=num(g("rev")), profitMin=num(g("profit"));
+  const mcMin=num(g("mcapMin")), mcMax=num(g("mcapMax"));
   let rs=DATA.rows.map((r,i)=>({r,i}));
   if(q) rs=rs.filter(x=>(x.r["代码"]||"").includes(q)||(x.r["名称"]||"").includes(q));
   if(ind) rs=rs.filter(x=>x.r["行业"]===ind);
-  if(sMin!=null) rs=rs.filter(x=>(num(x.r["综合分"])??-1e9)>=sMin);
-  if(gMin!=null) rs=rs.filter(x=>(num(x.r["60日涨幅%"])??-1e9)>=gMin);
-  const sort=document.getElementById("sort").value;
-  const col={"rank":"排名","score":"综合分","g60":"60日涨幅%","mcap":"总市值(亿元)"}[sort];
-  const desc=sort!=="rank";
-  rs.sort((a,b)=>{const x=num(a.r[col])??-1e9,y=num(b.r[col])??-1e9;return desc?y-x:x-y;});
+  if(sMin!=null) rs=rs.filter(x=>ge(x.r["综合分"],sMin));
+  if(g60Min!=null) rs=rs.filter(x=>ge(x.r["60日涨幅%"],g60Min));
+  if(rsiMin!=null||rsiMax!=null) rs=rs.filter(x=>inRange(x.r["RSI14"],rsiMin,rsiMax));
+  if(macd==="pos") rs=rs.filter(x=>(num(x.r["MACD柱"])??-1)>0);
+  if(macd==="neg") rs=rs.filter(x=>(num(x.r["MACD柱"])??1)<0);
+  if(g120Min!=null) rs=rs.filter(x=>ge(x.r["120日涨幅%"],g120Min));
+  if(amtMin!=null) rs=rs.filter(x=>ge(x.r["20日均成交额(万元)"],amtMin));
+  if(volMax!=null) rs=rs.filter(x=>le(x.r["年化波动率"],volMax));
+  if(peMax!=null) rs=rs.filter(x=>posLe(x.r["PE(动)"],peMax));
+  if(pbMax!=null) rs=rs.filter(x=>posLe(x.r["PB"],pbMax));
+  if(revMin!=null) rs=rs.filter(x=>ge(x.r["营收同比%"],revMin));
+  if(profitMin!=null) rs=rs.filter(x=>ge(x.r["净利同比%"],profitMin));
+  if(mcMin!=null||mcMax!=null) rs=rs.filter(x=>inRange(x.r["总市值(亿元)"],mcMin,mcMax));
+  let col, desc;
+  if(sortCol){ col=COLMAP[sortCol]; desc=sortDir<0; }
+  else { col={"rank":"排名","score":"综合分","g60":"60日涨幅%","mcap":"总市值(亿元)"}[g("sort")]; desc=g("sort")!=="rank"; }
+  rs.sort((a,b)=>{
+    const x=num(a.r[col]), y=num(b.r[col]);
+    let c;
+    if(x!=null&&y!=null) c=x-y;
+    else if(x==null&&y==null) c=String(a.r[col]).localeCompare(String(b.r[col]),"zh");
+    else c=x!=null?1:-1;
+    return desc?-c:c;});
   return rs;
 }
 function draw(){
   const rs=filtered();
   document.getElementById("cnt").textContent=`${rs.length} / ${DATA.rows.length} 只`;
-  let html="<tr>"+HEAD.map(h=>`<th>${h}</th>`).join("")+"</tr>";
+  let html="<tr>"+HEAD.map(h=>{
+    const mark=sortCol===h?`<span class="dir">${sortDir<0?"▼":"▲"}</span>`:"";
+    return `<th data-c="${h}">${h}${mark}</th>`;}).join("")+"</tr>";
   for(const {r,i} of rs){
     html+="<tr class='data' data-i='"+i+"'>"+HEAD.map(h=>{
-      const col={"翻倍时间(月)":"预计翻倍时间(月,估算)","PE(动)":"PE(动)","总市值(亿)":"总市值(亿元)"}[h]||h;
+      const col=COLMAP[h]||h;
       return `<td>${esc(r[col])}</td>`;}).join("")+"</tr>";
     if(openIdx===i){
       html+=`<tr class="more"><td colspan="${HEAD.length}">`+
-        `月增速：${esc(r["月增速(估算)"])} · 120日涨幅：${esc(r["120日涨幅%"])}% · 年初至今：${esc(r["年初至今%"])}%<br>`+
+        `月增速：${esc(r["月增速(估算)"])} · 120日涨幅：${esc(r["120日涨幅%"])}% · 年初至今：${esc(r["年初至今%"])}% · 营收增速变化：${esc(r["营收增速变化"])}<br>`+
         `营收同比：${esc(r["营收同比%"])}% · 净利同比：${esc(r["净利同比%"])}% · PB：${esc(r["PB"])} · 年化波动率：${esc(r["年化波动率"])} · MACD柱：${esc(r["MACD柱"])}<br>`+
+        `20日均成交额：${esc(r["20日均成交额(万元)"])}万 · 最新报告期：${esc(r["最新报告期"])}<br>`+
         `<b>突破买点：</b>${esc(r["突破买点"])} · <b>回调买点：</b>${esc(r["回调买点"])} · <b>窗口：</b>${esc(r["买点窗口(估)"])}<br>`+
         `<b>止损：</b>${esc(r["止损价"])} · <b>目标：</b>+25% ${esc(r["目标价+25%"])} / +50% ${esc(r["目标价+50%"])}<br>`+
         `<b>买点建议：</b>${esc(r["买点建议"])}<br><b>卖点规则：</b>${esc(r["卖点规则"])}</td></tr>`;
     }
   }
   document.getElementById("tbl").innerHTML=html;
+  document.querySelectorAll("th[data-c]").forEach(th=>th.onclick=()=>{
+    const h=th.dataset.c;
+    if(sortCol===h) sortDir=-sortDir; else {sortCol=h; sortDir=-1;}
+    openIdx=null; draw();});
   document.querySelectorAll("tr.data").forEach(tr=>tr.onclick=()=>{
     const i=+tr.dataset.i; openIdx=(openIdx===i)?null:i; draw();});
 }
@@ -96,7 +149,8 @@ function draw(){
   const inds=[...new Set(DATA.rows.map(r=>r["行业"]).filter(Boolean))].sort();
   document.getElementById("ind").innerHTML="<option value=''>全部行业</option>"+
     inds.map(x=>`<option>${esc(x)}</option>`).join("");
-  for(const id of ["q","ind","score","g60","sort"]) document.getElementById(id).addEventListener("input",()=>{openIdx=null;draw();});
+  for(const id of ["q","ind","score","g60","sort","rsiMin","rsiMax","macd","g120","amt","vol","pe","pb","rev","profit","mcapMin","mcapMax"])
+    document.getElementById(id).addEventListener("input",()=>{openIdx=null;draw();});
   draw();
 })();
 </script></body></html>
