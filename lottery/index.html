@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>彩票机选研究台 · 大乐透 / 双色球（仅供娱乐）</title>
+<style>
+:root { --blue:#2456d6; --red:#d6453c; }
+* { box-sizing:border-box; }
+body { margin:0; font:14px/1.7 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif; color:#1f2329; background:#f4f5f7; }
+.wrap { max-width:640px; margin:0 auto; padding:20px 14px 40px; }
+h1 { font-size:20px; margin:0 0 2px; }
+.sub { color:#6b7280; font-size:12px; margin-bottom:12px; }
+.notice { background:#fff7e6; border:1px solid #ffd591; border-radius:10px; padding:10px 12px; font-size:12px; color:#8c5b1f; margin-bottom:14px; }
+.card { background:#fff; border:1px solid #e3e6ea; border-radius:12px; padding:16px 16px; margin-bottom:14px; }
+.tabs { display:flex; gap:8px; margin-bottom:12px; }
+.tab { flex:1; text-align:center; padding:9px 0; border-radius:10px; border:1px solid #e3e6ea; background:#f8f9fb; cursor:pointer; font-size:14px; }
+.tab.on { background:var(--blue); color:#fff; border-color:var(--blue); font-weight:600; }
+button { font:inherit; border:none; border-radius:8px; padding:8px 16px; cursor:pointer; }
+.btn { background:var(--blue); color:#fff; }
+.btn2 { background:#eef1f6; color:#333; }
+.btn:disabled { opacity:.5; cursor:default; }
+label { font-size:13px; color:#374151; }
+input[type=text], input[type=number], textarea, select {
+  font:inherit; border:1px solid #d6dae0; border-radius:8px; padding:6px 8px; background:#fff; }
+input[type=number] { width:76px; }
+textarea { width:100%; height:90px; font-size:12px; }
+.grid { display:grid; grid-template-columns:1fr 1fr; gap:8px 14px; }
+.row { display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin:6px 0; }
+.hint { color:#6b7280; font-size:12px; }
+.msg { font-size:13px; margin:8px 0; min-height:1em; }
+.msg.err { color:#c0392b; }
+.msg.warn { color:#8c5b1f; }
+.msg.ok { color:#1e7e34; }
+.ball { display:inline-flex; width:32px; height:32px; border-radius:50%; color:#fff; align-items:center; justify-content:center; font-weight:600; font-size:14px; margin:2px; }
+.bf { background:var(--red); }
+.bb { background:var(--blue); }
+.bet { border:1px solid #eef0f3; border-radius:10px; padding:8px 10px; margin:8px 0; background:#fafbfc; }
+.bet .tag { color:#6b7280; font-size:12px; margin-left:6px; }
+.freq { margin:3px 0; font-size:12px; }
+.freq .n { display:inline-block; width:26px; color:#374151; }
+.freq .bar { display:inline-block; height:9px; background:#7d95e0; border-radius:3px; vertical-align:middle; }
+.chip { display:inline-block; border-radius:14px; padding:1px 10px; margin:2px; font-size:12px; background:#eef1f6; }
+.chip.hot { background:#fdecea; color:#b03a2e; }
+.chip.cold { background:#e8f0fe; color:#2456d6; }
+h2 { font-size:15px; margin:0 0 8px; }
+h3 { font-size:13px; margin:10px 0 4px; color:#374151; }
+a { color:var(--blue); }
+details { margin-top:8px; }
+summary { cursor:pointer; font-size:13px; color:#374151; }
+.footer { color:#6b7280; font-size:12px; text-align:center; margin-top:16px; }
+hr { border:none; border-top:1px solid #eef0f3; margin:12px 0; }
+@media (max-width:480px){ .grid { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🎰 彩票机选研究台</h1>
+  <div class="sub">大乐透 · 双色球 —— 通用随机数与统计展示工具，仅供娱乐</div>
+  <div class="notice">⚠️ 彩票开奖是<b>独立随机事件</b>，任何程序都无法预测，所有号码组合中奖概率完全相同。
+    本页的过滤条件只会缩小选号范围，<b>不会提高单注中奖率</b>。内容仅供娱乐，不构成任何购彩建议；
+    未满 18 周岁禁止购彩，请理性购彩、量力而行。</div>
+
+  <div class="tabs">
+    <div class="tab on" id="tab_dlt" onclick="switchGame('dlt')">🥇 大乐透</div>
+    <div class="tab" id="tab_ssq" onclick="switchGame('ssq')">🔴 双色球</div>
+  </div>
+
+  <div class="card">
+    <h2>📥 开奖数据</h2>
+    <div class="row">
+      <button class="btn" id="btnLoad" onclick="loadData(true)">🔄 获取最新开奖数据</button>
+      <span class="hint" id="dataStatus">未加载数据</span>
+    </div>
+    <div class="hint" id="dataSrc"></div>
+    <details>
+      <summary>手动粘贴历史数据（无网络时的备用通道）</summary>
+      <div class="hint" style="margin:4px 0;">每行一期，每行号码个数：大乐透 7 个（5 前区 + 2 后区）、双色球 7 个（6 红球 + 1 蓝球），逗号/空格分隔均可。
+        官方历史页：<a href="https://static.sporttery.cn/history.html" target="_blank">体彩(大乐透)</a> ·
+        <a href="https://www.cwl.gov.cn/ygkj/wqkjgg/ssq/" target="_blank">福彩(双色球)</a></div>
+      <textarea id="pasteBox" placeholder="如：01 04 21 25 28 06 10"></textarea>
+      <div class="row"><button class="btn2" onclick="usePaste()">使用粘贴的数据</button><span class="hint" id="pasteInfo"></span></div>
+    </details>
+    <div class="msg" id="msgData"></div>
+  </div>
+
+  <div class="card" id="cardAnalysis" style="display:none">
+    <h2>📊 频次统计（基于已加载数据）</h2>
+    <div id="hotcold"></div>
+    <details><summary>全部号码出现次数</summary><div id="freqBox"></div></details>
+    <div class="hint" id="chi2"></div>
+    <div class="hint">卡方接近自由度（号码个数 − 1）说明与均匀随机一致——<b>看不出可利用的规律</b>。热号冷号只是历史记录，不影响未来开奖。</div>
+  </div>
+
+  <div class="card">
+    <h2>🎲 机选参数（全部可选，默认全随机）</h2>
+    <div class="grid">
+      <div class="row"><label>注数</label>
+        <select id="count"><option>1</option><option>2</option><option>3</option><option>4</option><option selected>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select></div>
+      <div class="row"><label>模式</label>
+        <label><input type="radio" name="mode" value="random" checked>随机</label>
+        <label><input type="radio" name="mode" value="hot">热号加权</label>
+        <label><input type="radio" name="mode" value="cold">冷号加权</label></div>
+      <div class="row"><label>和值范围</label>
+        <input type="number" id="sumMin" placeholder="不限"> ~
+        <input type="number" id="sumMax" placeholder="不限"></div>
+      <div class="row"><label>奇数个数</label>
+        <input type="number" id="oddMin" placeholder="不限"> ~
+        <input type="number" id="oddMax" placeholder="不限"></div>
+      <div class="row"><label>最多连号组</label>
+        <select id="maxConsec"><option value="99" selected>不限</option><option value="0">0</option><option value="1">1</option><option value="2">2</option></select></div>
+      <div class="row"><label><input type="checkbox" id="avoidPopular"> 避开生日号/近全连号</label></div>
+      <div class="row"><label>必选号码</label>
+        <input type="text" id="must" placeholder="如：3 7 22"></div>
+      <div class="row"><label>排除号码</label>
+        <input type="text" id="exclude" placeholder="如：1 13"></div>
+    </div>
+    <div class="row">
+      <button class="btn" onclick="doGenerate()">🎲 生成选号</button>
+      <button class="btn2" onclick="doCheckFilter()">🧪 错杀检验</button>
+      <button class="btn2" onclick="document.getElementById('result').innerHTML=''">🧹 清空结果</button>
+    </div>
+    <div class="hint">「错杀检验」：用历史开奖检验你的过滤条件——看会错杀多少期真实开奖号码。</div>
+    <div class="msg" id="msgGen"></div>
+    <div id="result"></div>
+  </div>
+
+  <div class="card">
+    <h2>🧮 胆拖计算器</h2>
+    <div class="row"><label>胆码</label><input type="text" id="dan" placeholder="看好的号码"></div>
+    <div class="row"><label>拖码</label><input type="text" id="tuo" placeholder="可能出的号码"></div>
+    <div class="row"><label><span id="backLabel">后区</span>选 <input type="number" id="backN" value="" min="1" style="width:52px"> 个（留空=单式所需个数）</label></div>
+    <div class="row"><button class="btn" onclick="doDantuo()">计算注数与花费</button></div>
+    <div class="msg" id="msgDan"></div>
+    <div id="danResult"></div>
+  </div>
+
+  <div class="footer">
+    本页为通用量化研究工具的自动随机选号与历史统计展示，与任何彩票机构无关，不构成购彩建议或收益承诺。<br>
+    开奖独立随机 · 历史不代表未来 · 未满 18 周岁禁止购彩 · 理性购彩<br>
+    <a href="../">返回筛选器首页</a> · <a href="../alts/usopt-10x.html">美股期权筛选器</a> · <a href="../alts/observe.html">期权·数字货币观察页</a>
+  </div>
+</div>
+
+<script>
+"use strict";
+const GAMES = {
+  dlt: { name:"大乐透", frontMax:35, frontK:5, backMax:12, backK:2,
+         frontLabel:"前区", backLabel:"后区",
+         historyUrl:"https://static.sporttery.cn/history.html" },
+  ssq: { name:"双色球", frontMax:33, frontK:6, backMax:16, backK:1,
+         frontLabel:"红球", backLabel:"蓝球",
+         historyUrl:"https://www.cwl.gov.cn/ygkj/wqkjgg/ssq/" },
+};
+const LS_KEY = "lotto_cache_v1";
+let game = "dlt";
+let draws = [];      // [{code,date,front:[],back:[]}] 新→旧
+let dataUpdated = "";
+
+function $(id){ return document.getElementById(id); }
+function setMsg(id, text, cls){ const el=$(id); el.textContent=text||""; el.className="msg"+(cls?" "+cls:""); }
+function nowStr(){ const d=new Date(); const p=n=>String(n).padStart(2,"0");
+  return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+" "+p(d.getHours())+":"+p(d.getMinutes()); }
+
+/* ---------- 基础数学（与 lottery.py 一致） ---------- */
+function comb(n,k){ if(k<0||k>n) return 0; let r=1; for(let i=0;i<k;i++) r=r*(n-i)/(i+1); return Math.round(r); }
+
+function countHistory(ds){
+  const fc=new Map(), bc=new Map();
+  for(const d of ds){
+    for(const n of d.front) fc.set(n,(fc.get(n)||0)+1);
+    for(const n of d.back) bc.set(n,(bc.get(n)||0)+1);
+  }
+  return {fc,bc};
+}
+
+function weightedSample(poolSize,k,counter,mode,must=[],exclude=[]){
+  must=[...new Set(must)];
+  const totalCnt=[...counter.values()].reduce((a,b)=>a+b,0);
+  const avg=counter.size? totalCnt/poolSize : 0;
+  const pool=[],weights=[];
+  for(let n=1;n<=poolSize;n++){
+    if(exclude.includes(n)||must.includes(n)) continue;
+    const c=counter.get(n)||0; let w=1;
+    if(mode==="hot") w=c+1;
+    else if(mode==="cold") w=Math.max(2*avg-c+1,0.1);
+    pool.push(n); weights.push(w);
+  }
+  const need=k-must.length;
+  if(need<0||need>pool.length) throw new Error("必选/排除号码设置不合理，凑不出一注");
+  const chosen=[...must];
+  for(let i=0;i<need;i++){
+    const tot=weights.reduce((a,b)=>a+b,0);
+    let r=Math.random()*tot, idx=pool.length-1;
+    for(let j=0;j<pool.length;j++){ r-=weights[j]; if(r<=0){ idx=j; break; } }
+    chosen.push(pool[idx]); pool.splice(idx,1); weights.splice(idx,1);
+  }
+  return chosen.sort((a,b)=>a-b);
+}
+
+function passesFilter(front,poolSize,flt){
+  const s=front.reduce((a,b)=>a+b,0);
+  if(flt.sumMin!=null&&s<flt.sumMin) return false;
+  if(flt.sumMax!=null&&s>flt.sumMax) return false;
+  const odd=front.filter(n=>n%2===1).length;
+  if(flt.oddMin!=null&&odd<flt.oddMin) return false;
+  if(flt.oddMax!=null&&odd>flt.oddMax) return false;
+  let consec=0;
+  for(let i=1;i<front.length;i++) if(front[i]-front[i-1]===1) consec++;
+  if(consec>flt.maxConsec) return false;
+  if(flt.avoidPopular){
+    if(front.every(n=>n<=31)&&poolSize>31) return false;
+    if(consec>=front.length-2) return false;
+  }
+  return true;
+}
+
+function readFilter(){
+  const num=(v)=>v===""||v==null?null:Math.max(0,Math.floor(+v));
+  let must=parseNums($("must").value), exclude=parseNums($("exclude").value);
+  const g=GAMES[game];
+  const bad=[...must,...exclude].find(n=>n<1||n>g.frontMax);
+  if(bad!==undefined) throw new Error(`必选/排除号码需在 1~${g.frontMax} 之间（收到 ${bad}）`);
+  return { sumMin:num($("sumMin").value), sumMax:num($("sumMax").value),
+           oddMin:num($("oddMin").value), oddMax:num($("oddMax").value),
+           maxConsec:+$("maxConsec").value, avoidPopular:$("avoidPopular").checked,
+           must, exclude };
+}
+
+function generate(gameKey,count,mode,hist,flt){
+  const g=GAMES[gameKey];
+  const fc=hist?hist.fc:new Map(), bc=hist?hist.bc:new Map();
+  const results=[]; let tries=0;
+  while(results.length<count){
+    tries++;
+    if(tries>200000) throw new Error("过滤条件太严，无法生成足够的号码，请放宽条件。");
+    const front=weightedSample(g.frontMax,g.frontK,fc,mode,flt.must,flt.exclude);
+    if(!passesFilter(front,g.frontMax,flt)) continue;
+    const back=weightedSample(g.backMax,g.backK,bc,mode);
+    results.push({front,back});
+  }
+  return results;
+}
+
+function countValidCombos(gameKey,flt,samples=50000){
+  const g=GAMES[gameKey];
+  let ok=0;
+  for(let i=0;i<samples;i++){
+    const front=weightedSample(g.frontMax,g.frontK,new Map(),"random",flt.must,flt.exclude);
+    if(passesFilter(front,g.frontMax,flt)) ok++;
+  }
+  const ratio=ok/samples;
+  const total=comb(g.frontMax,g.frontK);
+  const poolN=g.frontMax-(new Set([...flt.exclude,...flt.must])).size;
+  const constrained=(poolN>=g.frontK-flt.must.length)?comb(poolN,g.frontK-flt.must.length):0;
+  return {ratio,left:Math.floor(constrained*ratio),total};
+}
+
+function dantuoCalc(gameKey,dan,tuo,backN){
+  const g=GAMES[gameKey];
+  const need=g.frontK-dan.length;
+  if(dan.length<1||dan.length>g.frontK-1) throw new Error(`胆码个数需在 1~${g.frontK-1} 之间`);
+  if(dan.some(d=>tuo.includes(d))) throw new Error("胆码和拖码不能重复");
+  if(tuo.length<need+1) throw new Error(`拖码至少需要 ${need+1} 个`);
+  if([...dan,...tuo].some(n=>n<1||n>g.frontMax)) throw new Error(`号码需在 1~${g.frontMax} 之间`);
+  const bets=comb(tuo.length,need)*comb(backN,g.backK);
+  const total=comb(g.frontMax,g.frontK)*comb(g.backMax,g.backK);
+  return {bets,cost:bets*2,odds:Math.floor(total/bets)};
+}
+
+function parseNums(text){ return [...text.matchAll(/\d+/g)].map(m=>+m[0]); }
+
+/* ---------- 数据获取 ---------- */
+function localAll(){ try{ return JSON.parse(localStorage.getItem(LS_KEY))||{}; }catch(e){ return {}; } }
+function saveLocal(gk,ds,updated){
+  const all=localAll(); all[gk]={updated,draws:ds};
+  try{ localStorage.setItem(LS_KEY,JSON.stringify(all)); }catch(e){}
+}
+
+async function fetchDltLive(){
+  const list=await Promise.all([1,2,3].map(p=>
+    fetch("https://webapi.sporttery.cn/gateway/lottery/getHistoryPageListV1.qry?gameNo=85&provinceId=0&pageSize=100&isVerify=1&pageNo="+p)
+      .then(r=>{ if(!r.ok) throw new Error("HTTP "+r.status); return r.json(); })));
+  const out=[],seen=new Set();
+  for(const j of list){
+    for(const it of ((j&&j.value&&j.value.list)||[])){
+      const nums=(String(it.lotteryDrawResult||"").match(/\d+/g)||[]).map(Number);
+      const code=String(it.lotteryDrawNum||"");
+      if(nums.length>=7&&code&&!seen.has(code)){
+        seen.add(code);
+        out.push({code,date:String(it.lotteryDrawTime||"").slice(0,10),
+                  front:nums.slice(0,5).sort((a,b)=>a-b),back:nums.slice(5,7).sort((a,b)=>a-b)});
+      }
+    }
+  }
+  if(!out.length) throw new Error("体彩接口返回为空");
+  return {draws:out,updated:nowStr(),src:"中国体彩网官方接口（实时）"};
+}
+
+async function fetchJsonCache(url){
+  const r=await fetch(url,{cache:"no-store"});
+  if(!r.ok) throw new Error("HTTP "+r.status);
+  const j=await r.json();
+  if(!j.draws||!j.draws.length) throw new Error("缓存为空");
+  return {draws:j.draws,updated:j.updated,src:j.src||"站点缓存"};
+}
+
+async function loadData(live){
+  const g=GAMES[game];
+  $("btnLoad").disabled=true;
+  setMsg("msgData","正在获取"+g.name+"开奖数据…");
+  const chain=[];
+  if(game==="dlt"&&live) chain.push(fetchDltLive);
+  if(game==="ssq"){ chain.push(()=>fetchJsonCache("data/ssq.json"));
+                    chain.push(()=>fetchJsonCache("https://cdn.jsdelivr.net/gh/rosswu611a-arch/ashare-screener@main/lottery/data/ssq.json")); }
+  if(game==="dlt") chain.push(()=>fetchJsonCache("data/dlt.json"));
+  for(const fn of chain){
+    try{
+      const r=await fn();
+      draws=r.draws; dataUpdated=r.updated;
+      saveLocal(game,draws,r.updated);
+      onDataReady(r.src);
+      setMsg("msgData","已加载 "+draws.length+" 期"+g.name+"（最新 "+(draws[0].date||draws[0].code)+"）","ok");
+      $("btnLoad").disabled=false;
+      return;
+    }catch(e){ /* 尝试下一通道 */ }
+  }
+  const loc=localAll()[game];
+  if(loc&&loc.draws&&loc.draws.length){
+    draws=loc.draws; dataUpdated=loc.updated;
+    onDataReady("浏览器本地缓存");
+    setMsg("msgData","在线获取失败，已用本地缓存（"+draws.length+" 期）。可稍后重试或手动粘贴。","warn");
+  }else{
+    draws=[]; onDataReady(null);
+    setMsg("msgData","在线获取失败。可展开下方「手动粘贴历史数据」使用备用通道。","err");
+  }
+  $("btnLoad").disabled=false;
+}
+
+function usePaste(){
+  const g=GAMES[game];
+  const text=$("pasteBox").value;
+  const out=[];
+  for(const line of text.split(/\r?\n/)){
+    const nums=(line.match(/\d+/g)||[]).map(Number);
+    if(nums.length>=g.frontK+g.backK){
+      out.push({code:"",date:"",
+                front:nums.slice(0,g.frontK).sort((a,b)=>a-b),
+                back:nums.slice(g.frontK,g.frontK+g.backK).sort((a,b)=>a-b)});
+    }
+  }
+  if(!out.length){ $("pasteInfo").textContent="没有解析出有效行（每行至少 "+(g.frontK+g.backK)+" 个数字）"; return; }
+  draws=out; dataUpdated=nowStr();
+  saveLocal(game,draws,dataUpdated);
+  onDataReady("手动粘贴");
+  setMsg("msgData","已使用粘贴数据："+out.length+" 期","ok");
+  $("pasteInfo").textContent="已解析 "+out.length+" 期";
+}
+
+/* ---------- 渲染 ---------- */
+function ballHTML(arr,cls){ return arr.map(n=>`<span class="ball ${cls}">${String(n).padStart(2,"0")}</span>`).join(""); }
+
+function onDataReady(src){
+  const g=GAMES[game];
+  if(draws.length){
+    $("dataStatus").textContent=`已加载 ${draws.length} 期 · 最新 ${draws[0].date||draws[0].code||"?"}`;
+    $("dataSrc").textContent="来源："+src+" · 数据时点 "+dataUpdated+" · "+g.name+"历史数据仅作统计展示";
+    renderAnalysis();
+    $("cardAnalysis").style.display="";
+  }else{
+    $("dataStatus").textContent="未加载数据";
+    $("dataSrc").textContent="";
+    $("cardAnalysis").style.display="none";
+  }
+}
+
+function renderAnalysis(){
+  const g=GAMES[game];
+  const {fc,bc}=countHistory(draws);
+  const hot=(counter,size,topn)=>{
+    return [...Array(size).keys()].map(i=>i+1)
+      .map(n=>[n,counter.get(n)||0])
+      .sort((a,b)=>b[1]-a[1]).slice(0,topn);
+  };
+  const cold=(counter,size,topn)=>{
+    return [...Array(size).keys()].map(i=>i+1)
+      .map(n=>[n,counter.get(n)||0])
+      .sort((a,b)=>a[1]-b[1]).slice(0,topn);
+  };
+  const chip=(arr,cls)=>arr.map(([n,c])=>`<span class="chip ${cls}">${String(n).padStart(2,"0")}（${c}次）</span>`).join("");
+  $("hotcold").innerHTML=
+    `<h3>${g.frontLabel} 最热 5 个</h3><div>${chip(hot(fc,g.frontMax,5),"hot")}</div>`+
+    `<h3>${g.frontLabel} 最冷 5 个</h3><div>${chip(cold(fc,g.frontMax,5),"cold")}</div>`;
+  const freqRow=(counter,size)=>{
+    const max=Math.max(1,...counter.values());
+    let html="";
+    for(let n=1;n<=size;n++){
+      const c=counter.get(n)||0;
+      html+=`<div class="freq"><span class="n">${String(n).padStart(2,"0")}</span>`+
+            `<span class="bar" style="width:${Math.round(c/max*120)}px"></span> ${c}</div>`;
+    }
+    return html;
+  };
+  $("freqBox").innerHTML=`<h3>${g.frontLabel}（1~${g.frontMax}）</h3>${freqRow(fc,g.frontMax)}`+
+                         `<h3>${g.backLabel}（1~${g.backMax}）</h3>${freqRow(bc,g.backMax)}`;
+  const totalFront=draws.length*g.frontK, exp=totalFront/g.frontMax;
+  let chi=0; for(let n=1;n<=g.frontMax;n++){ const c=fc.get(n)||0; chi+=(c-exp)**2/exp; }
+  $("chi2").textContent=`${g.frontLabel}卡方统计量 = ${chi.toFixed(1)}，自由度 = ${g.frontMax-1}（越接近自由度越说明纯随机）`;
+}
+
+function switchGame(gk){
+  game=gk;
+  for(const k of ["dlt","ssq"]){
+    $("tab_"+k).className="tab"+(k===gk?" on":"");
+  }
+  $("backLabel").textContent=GAMES[gk].backLabel;
+  $("result").innerHTML=""; $("danResult").innerHTML="";
+  setMsg("msgGen",""); setMsg("msgDan","");
+  draws=[]; onDataReady(null);
+  setMsg("msgData","");
+  loadData(true);
+}
+
+/* ---------- 动作 ---------- */
+function doGenerate(){
+  const g=GAMES[game];
+  try{
+    const flt=readFilter();
+    const mode=(document.querySelector('input[name=mode]:checked')||{}).value||"random";
+    if(mode!=="random"&&!draws.length) throw new Error(g.name+"历史数据尚未加载，热号/冷号加权需要数据；可先点「获取最新开奖数据」或改用随机模式");
+    const est=countValidCombos(game,flt);
+    const bets=generate(game,+$("count").value,mode,draws.length?countHistory(draws):null,flt);
+    let html="";
+    bets.forEach((b,i)=>{
+      const s=b.front.reduce((a,c)=>a+c,0);
+      const odd=b.front.filter(n=>n%2===1).length;
+      html+=`<div class="bet">第${i+1}注　${ballHTML(b.front,"bf")}<span class="tag">|</span>${ballHTML(b.back,"bb")}`+
+            `<span class="tag">${g.frontLabel}和值 ${s} · 奇 ${odd}:${b.front.length-odd} 偶</span></div>`;
+    });
+    html+=`<div class="hint">过滤后保留约 ${(est.ratio*100).toFixed(1)}% 的${g.frontLabel}组合（约 ${est.left.toLocaleString()} / ${est.total.toLocaleString()}）；`+
+          `单注中奖概率并未提高。</div>`;
+    html+=`<div class="hint">以上号码由本机随机生成，仅供娱乐——每注中奖概率与任何其他组合完全相同。</div>`;
+    $("result").innerHTML=html;
+    setMsg("msgGen","");
+  }catch(e){ setMsg("msgGen",e.message,"err"); }
+}
+
+function doCheckFilter(){
+  if(!draws.length){ setMsg("msgGen","请先加载开奖数据再运行错杀检验","err"); return; }
+  try{
+    const flt=readFilter();
+    const g=GAMES[game];
+    const killed=draws.filter(d=>!passesFilter(d.front,g.frontMax,flt)).length;
+    const n=draws.length;
+    setMsg("msgGen","");
+    $("result").innerHTML=`<div class="bet">历史共 ${n} 期，其中 <b>${killed}</b> 期的开奖号会被你当前的过滤条件排除`+
+      `（${(killed/n*100).toFixed(1)}%）。也就是说：如果过去一直用这套条件，这些期你一注都买不中。</div>`;
+  }catch(e){ setMsg("msgGen",e.message,"err"); }
+}
+
+function doDantuo(){
+  const g=GAMES[game];
+  try{
+    const dan=[...new Set(parseNums($("dan").value))];
+    const tuo=[...new Set(parseNums($("tuo").value))];
+    const bn=+$("backN").value||g.backK;
+    const r=dantuoCalc(game,dan,tuo,bn);
+    $("danResult").innerHTML=
+      `<div class="bet">${g.name} 胆拖：胆 ${dan.length} 个，拖 ${tuo.length} 个，${g.backLabel} ${bn} 个<br>`+
+      `共 <b>${r.bets.toLocaleString()}</b> 注，花费 <b>${r.cost.toLocaleString()}</b> 元<br>`+
+      `一等奖概率约 <b>1/${r.odds.toLocaleString()}</b>（= ${r.bets.toLocaleString()}/${(comb(g.frontMax,g.frontK)*comb(g.backMax,g.backK)).toLocaleString()}）<br>`+
+      `<span class="hint">对比：随机买 ${r.bets.toLocaleString()} 注，一等奖概率同样约 1/${r.odds.toLocaleString()}。`+
+      `胆拖只是组合方式，每元中奖概率不变；胆码错一个则整套落空。</span></div>`;
+    setMsg("msgDan","");
+  }catch(e){ $("danResult").innerHTML=""; setMsg("msgDan",e.message,"err"); }
+}
+
+/* 初始化：默认加载当前玩法 */
+loadData(true);
+</script>
+</body>
+</html>
