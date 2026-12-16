@@ -18,6 +18,16 @@ th:first-child,td:first-child{text-align:left}th{color:#6b7280;font-weight:500}
 #gate button{font:inherit;padding:9px 18px;border:none;border-radius:9px;background:#2456d6;color:#fff;cursor:pointer}
 #gateErr{color:#c0392b;font-size:13px;min-height:1.2em;margin:8px 0}
 a{color:#2456d6}
+
+.table-wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th,td{padding:6px 5px;border-bottom:1px solid #eef0f3;text-align:right;white-space:nowrap}
+th:first-child,td:first-child,th.l,td.l{text-align:left}
+th{color:#6b7280;font-weight:500}
+td .small,th .small{font-size:10.5px;color:#8a919c}
+.dim{color:#b0b6bf}
+h2{font-size:15px;margin:0 0 8px}
+h2 .small{font-weight:400}
 </style></head><body>
 <div id="gate" class="card">
   <h1>🔒 数字资产月度观察</h1>
@@ -29,7 +39,7 @@ a{color:#2456d6}
 </div>
 <div class="wrap" id="app" style="display:none">
   <h1>🪙 数字资产月度观察 <span class="sub" id="issue"></span></h1>
-  <div class="sub">数据来源：数字资产现货月报（研究演示口径，<b>不是推荐</b>）</div>
+  <div class="sub">按档位分组 · 涨幅红涨绿跌 · B=十亿、M=百万、K=千（美元）</div>
   <div id="box"></div>
   <div class="warn">数字资产价格剧烈波动，可能损失全部本金；小市值标的流动性差、归零风险高。
   内容为通用量化筛选的研究演示，不构成投资建议。历史不代表未来。</div>
@@ -38,7 +48,7 @@ a{color:#2456d6}
 <script>
 "use strict";
 
-const SALT='alts-private-v1', PAYLOAD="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";
+const SALT='alts-private-v1', PAYLOAD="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";
 async function derive(keyBytes,len){
   const blocks=[]; let total=0;
   for(let c=0; total<len; c++){
@@ -62,21 +72,42 @@ async function decrypt(b64,pass,salt){
 }
 
 function esc(s){return String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
-function table(rows){
-  if(!rows||!rows.length) return '<div class="note">无数据</div>';
-  const head=["名称","代码","价格$","市值$","7天%","30天%","距ATH%","首次记录"];
-  return "<table><tr>"+head.map(h=>`<th>${h}</th>`).join("")+"</tr>"+
-    rows.map(r=>"<tr>"+r.map((v,i)=>{
-      const num=parseFloat(v);
-      const cls=(!isNaN(num)&&i>=4&&i<=6)?(num<0?"down":"up"):"";
-      return `<td class="${cls}">${esc(v)}</td>`;}).join("")+"</tr>").join("")+"</table>";
+function num(v){const n=parseFloat(v);return isNaN(n)?null:n;}
+function short$(v){
+  const n=num(v); if(n==null) return "—";
+  const a=Math.abs(n);
+  if(a>=1e9) return (n/1e9).toFixed(2)+"B";
+  if(a>=1e6) return (n/1e6).toFixed(2)+"M";
+  if(a>=1e3) return (n/1e3).toFixed(1)+"K";
+  return String(n);
+}
+function pct(v){
+  const n=num(v);
+  if(n==null) return '<span class="dim">—</span>';
+  const cls=n>0?"up":(n<0?"down":"");
+  const s=n>0?"+":""+esc(v);
+  return `<span class="${cls}">${s}%</span>`;
 }
 function render(d){
   document.getElementById("gate").style.display="none";
   document.getElementById("app").style.display="";
   document.getElementById("issue").textContent="· "+d.issue;
-  document.getElementById("box").innerHTML=d.tiers.map(t=>
-    `<div class="card"><h2 style="font-size:15px;margin:0 0 8px">${esc(t.tier)}</h2>${table(t.rows)}</div>`).join("");
+  document.getElementById("box").innerHTML=d.tiers.map(t=>{
+    const head="标的|价格$|<span class='small'>24h成交$</span><br>市值$|7天%|30天%|1年%|距ATH%".split("|");
+    let html=`<div class="card"><h2>${esc(t.tier)} <span class="small">（${t.rows.length} 只）</span></h2><div class="table-wrap"><table>`;
+    html+="<thead><tr>"+head.map((h,i)=>`<th${i===0?' class="l"':''}>${h}</th>`).join("")+"</tr></thead><tbody>";
+    for(const r of t.rows){
+      // r = [名称, 代码, 价格$, 市值$, 24h成交$, 7天%, 30天%, 1年%, 距ATH%]
+      html+=`<tr>`+
+        `<td class="l"><b>${esc(r[0])}</b><br><span class="small">${esc(r[1])}</span></td>`+
+        `<td>${esc(r[2])}</td>`+
+        `<td>${short$(r[3])}<br><span class="small">24h ${short$(r[4])}</span></td>`+
+        `<td>${pct(r[5])}</td><td>${pct(r[6])}</td><td>${pct(r[7])}</td>`+
+        `<td>${num(r[8])==null?'<span class="dim">—</span>':esc(r[8])+"%"}</td></tr>`;
+    }
+    html+="</tbody></table></div></div>";
+    return html;
+  }).join("");
 }
 async function unlock(){
   const pw=document.getElementById("pw").value;
