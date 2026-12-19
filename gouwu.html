@@ -151,6 +151,7 @@ img{display:block}
         <button class="pl-btn ghost" type="button" onclick="openImportModal()">📥 导入</button>
       </form>
       <div class="tip" id="bench-out" style="display:none"></div>
+      <div class="tip" id="local-bar">⚙️ 正在探测本地实时后端…</div>
     </div>
   </section>
 
@@ -281,12 +282,39 @@ img{display:block}
 <script>
 /* ---------- 平台 Tab 与搜索 ---------- */
 var TAB='jd';
+var LOCAL=null; // null=未探测 false=无后端 true=已连接
+var LOCAL_URL='http://127.0.0.1:8766';
 function setTab(t){ TAB=t; document.getElementById('tab-jd').classList.toggle('on',t==='jd'); document.getElementById('tab-tb').classList.toggle('on',t==='tb'); }
+function localBar(html){ const el=document.getElementById('local-bar'); el.style.display='block'; el.innerHTML=html; }
+function detectLocal(){
+  const ctl=new AbortController();
+  const t=setTimeout(()=>ctl.abort(),2000);
+  fetch(LOCAL_URL+'/api/ping',{signal:ctl.signal}).then(r=>r.json()).then(j=>{
+    clearTimeout(t);
+    if(j&&j.ok){ LOCAL=true; paintLocal(j); } else { LOCAL=false; paintOff(); }
+  }).catch(()=>{ clearTimeout(t); LOCAL=false; paintOff(); });
+}
+function paintOff(){
+  localBar('📖 当前：<b>书签模式</b>（不装后端也能用）。想页内直接搜？双击 <b>Documents\\shopping\\启动购物比价后端.bat</b>，弹出的 Edge 窗口里扫码登录一次即可实时搜。');
+}
+function paintLocal(j){
+  const jd=j.jd?'✅已登录':'<a href="javascript:void(0)" onclick="localLogin(\'jd\')">扫码登录京东</a>';
+  const tb=j.tb?'✅已登录':'<a href="javascript:void(0)" onclick="localLogin(\'tb\')">扫码登录淘宝</a>';
+  localBar('⚡ 当前：<b>实时模式已连接</b> — 京东：'+jd+' · 淘宝：'+tb+'（弹出的 Edge 采集窗口别关）');
+}
+function localLogin(site){
+  localBar('⏳ 等你扫码登录'+(site==='jd'?'京东':'淘宝')+'——在弹出的 Edge 窗口里用 App 扫码，完成后本页自动就绪（最长3分钟）…');
+  fetch(LOCAL_URL+'/api/login?site='+site).then(r=>r.json()).then(j=>{
+    if(j&&j.ok){ localBar('✅ 登录成功！现在可以直接搜了。'); }
+    else { localBar('❌ 登录没完成（'+((j&&j.hint)||'超时')+'）— 点搜索重试即可再弹扫码窗口。'); }
+  }).catch(()=>{ LOCAL=false; paintOff(); });
+}
 function jsSearch(e){
   const kw=document.getElementById('kw').value.trim();
   const out=document.getElementById('bench-out'); out.style.display='block';
   if(!kw){ out.textContent='先输入关键词～'; e.preventDefault(); return false; }
   e.preventDefault();
+  if(LOCAL){ localSearch(kw, true); return false; }
   const q=kw.toLowerCase().replace(/\s+/g,'');
   const hits=[...document.querySelectorAll('#sections .card')].filter(c=>c.dataset.search.indexOf(q)>=0 || c.dataset.search.replace(/\s+/g,'').indexOf(q)>=0);
   if(hits.length){
@@ -294,6 +322,50 @@ function jsSearch(e){
     document.getElementById('sections').scrollIntoView({behavior:'smooth'});
   } else { openSearchModal(kw); }
   return false;
+}
+async function localSearch(kw, allowFallback){
+  const site=TAB;
+  const out=document.getElementById('bench-out');
+  out.innerHTML='⚡ 正在实时搜'+(site==='jd'?'京东':'淘宝')+'「'+kw.replace(/</g,'&lt;')+'」…（浏览器窗口会自动打开；首次较慢）';
+  try{
+    const r=await fetch(LOCAL_URL+'/api/search?site='+site+'&kw='+encodeURIComponent(kw)).then(x=>x.json());
+    if(r&&r.error==='nologin'){
+      openLocalLoginModal(site,kw); return;
+    }
+    if(r&&r.error==='risk'){
+      out.innerHTML='⚠️ 平台要求验证——去<b>弹出的 Edge 窗口</b>里完成登录/验证，然后回来再点一次「搜一下」。';
+      return;
+    }
+    if(r&&r.error){
+      out.innerHTML='⚠️ 搜索出错（'+escH((r.msg||r.hint||'未知').slice(0,60))+'），可改用书签模式。'; return;
+    }
+    if(!r.items||!r.items.length){
+      out.innerHTML='没搜到商品（关键词太冷门或页面加载不全）。换个词试试，或改用书签模式。'; return;
+    }
+    const e=mergeImport(r); const sec=renderKw(e);
+    const n=['jd','tb'].map(s=>e.sites[s]?e.sites[s].items.length:0).reduce((a,c)=>a+c,0);
+    out.innerHTML='✓ 实时采到 <b>'+r.items.length+'</b> 件「'+escH(kw)+'」（'+(site==='jd'?'京东':'淘宝')+'，该词共 '+n+' 件）— 已自动保存，换平台再搜一次即合并比价';
+    sec.scrollIntoView({behavior:'smooth'});
+  }catch(err){
+    LOCAL=false; paintOff();
+    if(allowFallback){ jsSearch({preventDefault(){}}); }
+  }
+}
+function openLocalLoginModal(site,kw){
+  const enc=encodeURIComponent(kw);
+  document.getElementById('m-body').innerHTML=`
+    <h2>先登录${site==='jd'?'京东':'淘宝'}（扫码，一次）</h2>
+    <div class="steps">
+      <div><b>①</b> 点下面的按钮 → 会弹出一个 Edge 窗口，显示${site==='jd'?'京东':'淘宝'}登录页</div>
+      <div><b>②</b> 用${site==='jd'?'京东':'淘宝'} App 扫码登录（登录态留在本机，下次不用再扫）</div>
+      <div><b>③</b> 登录成功后，回本页直接再点「搜一下」</div>
+    </div>
+    <div style="display:flex;gap:12px;margin-top:12px">
+      <button class="pl-btn" onclick="localLogin('${site}');closeModal()">扫码登录${site==='jd'?'京东':'淘宝'}</button>
+      <button class="pl-btn ghost" onclick="closeModal();document.getElementById('kw').value='';jsSearch({preventDefault(){}})">先不搜了</button>
+    </div>
+    <div class="tip" style="margin-top:10px">登录后搜索结果与书签采集一样只保存在你自己的电脑里。</div>`;
+  document.getElementById('mask').classList.add('show');
 }
 function openSearchModal(kw){
   const enc=encodeURIComponent(kw);
@@ -485,6 +557,7 @@ document.getElementById('sort').onchange=()=>{
   });
 };
 loadImports();
+detectLocal();
 </script>
 </body>
 </html>
