@@ -1566,7 +1566,20 @@ img{display:block}
     var ok = false;
     try { await navigator.clipboard.writeText(payload); ok = true; } catch (e4) {}
     if (!ok) { var ta = document.createElement('textarea'); ta.value = payload; document.body.appendChild(ta); ta.select(); try { ok = document.execCommand('copy'); } catch (e5) {} ta.remove(); }
-    alert(ok ? ('已采集 ' + picks.length + ' 台（含检测报告）到剪贴板\n\n回到比价台，点「📥 导入」粘贴即可') : '采集完成 ' + picks.length + ' 台，但复制失败——回比价台告诉我');
+    var HOME = 'https://rosswu611a-arch.github.io/ashare-screener/ershou.html';
+    var sent = false;
+    var onAck = function (ev) { if (ev.data && ev.data.type === 'ahs-import-ack') sent = true; };
+    try { window.addEventListener('message', onAck); } catch (e6) {}
+    var w = null;
+    try { w = window.open(HOME + '#ahs-import', '_blank'); } catch (e7) {}
+    if (w) {
+      var post = function () { try { if (!w.closed) w.postMessage({ type: 'ahs-import', payload: payload }, 'https://rosswu611a-arch.github.io'); } catch (e8) {} };
+      setTimeout(post, 1500); setTimeout(post, 3500); setTimeout(post, 6000);
+    }
+    setTimeout(function () {
+      try { window.removeEventListener('message', onAck); } catch (e9) {}
+      if (!sent) alert('已采集 ' + picks.length + ' 台到剪贴板\n\n比价台没自动弹出来？回比价台点「📥 导入」粘贴即可（剪贴板里有备份）');
+    }, 6500);
   } catch (e) { alert('采集出错：' + e); }
 })();
 </script>
@@ -1629,22 +1642,23 @@ function openSearchModal(kw){
   document.getElementById('m-body').innerHTML=`
     <h2>「${esc}」页内还没有 — 1 分钟补进来</h2>
     <div class="steps">
-      <div><b>①</b> <button class="pl-btn" style="padding:7px 14px;font-size:13px" onclick="copyKw('${jsq}');window.open('https://m.aihuishou.com/n/#/selected/search-result?keyword=${enc}','_blank')">复制型号，打开爱回收搜索</button></div>
-      <div><b>②</b> 在爱回收搜索结果页，点书签 <b>📥 采到比价台</b>（<a href="javascript:void(0)" onclick="openSetupModal()">没装？30 秒装好 →</a>）</div>
-      <div><b>③</b> 回本页点 <b>📥 导入</b> → 新机型出现在页内，和 52 台一样筛选比较</div>
+      <div><b>①</b> <button class="pl-btn" style="padding:7px 14px;font-size:13px" onclick="window.open('https://m.aihuishou.com/n/#/selected/search-result?keyword=${enc}','_blank')">打开爱回收搜索（型号已自动带上）</button></div>
+      <div><b>②</b> 在那个页面点书签 <b>📥 采到比价台</b>（<a href="javascript:void(0)" onclick="openSetupModal()">没装？30 秒装好 →</a>）</div>
+      <div><b>③</b> 完事 — 比价台自动弹出，结果已经进页里了，不用复制不用粘贴</div>
     </div>
-    <div class="tip" style="margin-top:12px">不想装书签？把型号复制发给 AutoClaw 也能采（<a href="javascript:void(0)" onclick="copyKw('${jsq}')">复制型号</a>）。或直接逛：<a href="https://m.aihuishou.com/n/#/selected/search-result?keyword=${enc}" target="_blank" rel="noopener">爱回收实时</a> · <a href="https://search.jd.com/Search?keyword=${encodeURIComponent('拍拍严选 '+kw)}&enc=utf-8" target="_blank" rel="noopener">京东拍拍</a> · <a href="https://www.goofish.com/search?q=${enc}" target="_blank" rel="noopener">闲鱼</a></div>`;
+    <div class="tip" style="margin-top:12px">装的是旧版书签（要复制粘贴的那版）？删掉旧的重新拖一次就有自动送回。不想装书签？把型号复制发给 AutoClaw 也能采（<a href="javascript:void(0)" onclick="copyKw('${jsq}')">复制型号</a>）。或直接逛：<a href="https://m.aihuishou.com/n/#/selected/search-result?keyword=${enc}" target="_blank" rel="noopener">爱回收实时</a> · <a href="https://search.jd.com/Search?keyword=${encodeURIComponent('拍拍严选 '+kw)}&enc=utf-8" target="_blank" rel="noopener">京东拍拍</a> · <a href="https://www.goofish.com/search?q=${enc}" target="_blank" rel="noopener">闲鱼</a></div>`;
   document.getElementById('mask').classList.add('show');
 }
 function openSetupModal(){
   document.getElementById('m-body').innerHTML=`
     <h2>📥 装「采到比价台」书签（一次）</h2>
+    <div class="tip" style="margin:0 0 10px">🆕 已装过旧版书签？<b>删掉旧的，重新拖一次</b>——新版抓完自动弹回比价台，不用再复制粘贴。</div>
     <div class="steps">
       <div><b>①</b> 书签栏没显示？按 <b>Ctrl+Shift+B</b></div>
       <div><b>②</b> 把这个按钮 <a class="bm-drag" id="bm-drag" href="#">📥 采到比价台</a> <b>按住拖到书签栏</b> 松手</div>
-      <div><b>③</b> 以后：爱回收搜好型号 → 点书签 → 回本页「📥 导入」<span class="tip" style="margin:0">（手机平板不行；电脑 Edge/Chrome 均可）</span></div>
+      <div><b>③</b> 以后：爱回收搜好型号 → 点书签 → 比价台自动弹出、结果已导入<span class="tip" style="margin:0">（手机平板不行；电脑 Edge/Chrome 均可）</span></div>
     </div>
-    <div class="tip" style="margin-top:12px">书签做的事：在爱回收页面里抓当前搜索结果前 10 台（价格、成色、检测报告、瑕疵图、实拍）复制到剪贴板——只在你自己浏览器里进行，不经过任何第三方。</div>
+    <div class="tip" style="margin-top:12px">书签做的事：在爱回收页面里抓当前搜索结果前 10 台（价格、成色、检测报告、瑕疵图、实拍），自动送回比价台，同时复制到剪贴板备份——只在你自己浏览器里进行，不经过任何第三方。</div>
     <details style="margin-top:8px"><summary style="cursor:pointer;font-size:12.5px;color:var(--sub)">拖不动？手动加书签</summary><div class="tip">书签栏右键 → 添加书签，网址用这里：<button class="btn" style="flex:none;padding:5px 12px;font-size:12px;max-width:130px" onclick="copyBmCode(this)">复制采集代码</button></div></details>`;
   const a=document.getElementById('bm-drag');
   if(a) a.href='javascript:'+encodeURIComponent(document.getElementById('bm-src').textContent.trim());
@@ -1653,7 +1667,7 @@ function openSetupModal(){
 function openImportModal(){
   document.getElementById('m-body').innerHTML=`
     <h2>📥 导入采集结果</h2>
-    <div class="tip" style="margin-top:8px">用法：爱回收搜好型号 → 点书签 <b>📥 采到比价台</b> → 回本页粘贴。<a href="javascript:void(0)" onclick="openSetupModal()">没装书签？30 秒装好 →</a></div>
+    <div class="tip" style="margin-top:8px">新版书签抓完会<b>自动弹出本页并导入</b>，不用来这手动贴——这里是备用通道（弹窗被拦/剪贴板备份时用）。<a href="javascript:void(0)" onclick="openSetupModal()">没装书签？30 秒装好 →</a></div>
     <textarea id="imp-ta" placeholder="点过书签后，剪贴板里就是采集结果——直接 Ctrl+V 粘到这里"></textarea>
     <div style="display:flex;gap:12px;margin-top:10px;align-items:center">
       <button class="pl-btn" onclick="doImport()">导入到页内</button>
@@ -1812,7 +1826,10 @@ async function doImport(){
   let pl;
   try{ pl=JSON.parse((ta.value||'').trim()); }catch(e){ alert('粘贴的内容不是采集结果 JSON——先在爱回收结果页点书签「采到比价台」'); return; }
   if(!pl||!Array.isArray(pl.picks)||!pl.picks.length){ alert('没采到机器：去爱回收搜索结果页再点一次书签'); return; }
-  const pr=document.getElementById('imp-progress');
+  importPayload(pl,false);
+}
+async function importPayload(pl, auto){
+  const old=document.querySelector('[data-imp-kw="'+String(pl.kw).replace(/"/g,'&quot;')+'"]'); if(old) old.remove();
   const jobs=[];
   pl.picks.forEach(p=>{
     if((p.imgs||[])[0]) jobs.push({set:v=>{p.imgs[0]=v;},u:p.imgs[0],w:480,q:.68});
@@ -1823,15 +1840,25 @@ async function doImport(){
   for(const j of jobs){
     j.set(await embedImg(j.u,j.w,j.q));
     done++;
-    if(done%6===0||done===jobs.length) pr.textContent='转存图片 '+done+'/'+jobs.length+'…';
+    if(!auto && (done%6===0||done===jobs.length)){ const pr=document.getElementById('imp-progress'); if(pr) pr.textContent='转存图片 '+done+'/'+jobs.length+'…'; }
   }
   const sec=renderImported(pl,{});
-  closeModal();
+  if(!auto) closeModal();
   document.getElementById('kwf').value=''; applyFilters();
   const b=document.getElementById('bench-out'); b.style.display='block';
-  b.innerHTML='✓ 已导入 <b>'+pl.picks.length+'</b> 台「'+escH(pl.kw)+'」— 与 52 台一起筛选排序；重开文件也在（已存本地），点「💾 存为新版文件」可固化进 HTML';
+  b.innerHTML= auto
+    ? '✓ 书签自动送回 <b>'+pl.picks.length+'</b> 台「'+escH(pl.kw)+'」— 已并入，和 52 台一起筛选用；重开页面也在（自动存本地）'
+    : '✓ 已导入 <b>'+pl.picks.length+'</b> 台「'+escH(pl.kw)+'」— 与 52 台一起筛选排序；重开文件也在（已存本地），点「💾 存为新版文件」可固化进 HTML';
   sec.scrollIntoView({behavior:'smooth'});
 }
+window.addEventListener('message', ev=>{
+  if(ev.origin!=='https://m.aihuishou.com') return;
+  if(!ev.data||ev.data.type!=='ahs-import') return;
+  let pl; try{ pl=typeof ev.data.payload==='string'?JSON.parse(ev.data.payload):ev.data.payload; }catch(e){ return; }
+  if(!pl||!Array.isArray(pl.picks)||!pl.picks.length) return;
+  try{ ev.source&&ev.source.postMessage({type:'ahs-import-ack'},'https://m.aihuishou.com'); }catch(e){}
+  importPayload(pl,true);
+});
 function saveHtmlFile(){
   try{
     const clone=document.documentElement.cloneNode(true);

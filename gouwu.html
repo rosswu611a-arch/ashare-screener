@@ -274,7 +274,20 @@ img{display:block}
     var ok = false;
     try { await navigator.clipboard.writeText(payload); ok = true; } catch (e4) {}
     if (!ok) { var ta = document.createElement('textarea'); ta.value = payload; document.body.appendChild(ta); ta.select(); try { ok = document.execCommand('copy'); } catch (e5) {} ta.remove(); }
-    alert(ok ? ('已采集 ' + items.length + ' 件到剪贴板\n\n回到比价台，点「📥 导入」粘贴即可') : ('已抓到 ' + items.length + ' 件但复制失败——回比价台告诉我'));
+    var HOME = 'https://rosswu611a-arch.github.io/ashare-screener/gouwu.html';
+    var sent = false;
+    var onAck = function (ev) { if (ev.data && ev.data.type === 'gouwu-import-ack') sent = true; };
+    try { window.addEventListener('message', onAck); } catch (e6) {}
+    var w = null;
+    try { w = window.open(HOME + '#gouwu-import', '_blank'); } catch (e7) {}
+    if (w) {
+      var post = function () { try { if (!w.closed) w.postMessage({ type: 'gouwu-import', payload: payload }, 'https://rosswu611a-arch.github.io'); } catch (e8) {} };
+      setTimeout(post, 1500); setTimeout(post, 3500); setTimeout(post, 6000);
+    }
+    setTimeout(function () {
+      try { window.removeEventListener('message', onAck); } catch (e9) {}
+      if (!sent) alert('已采集 ' + items.length + ' 件到剪贴板\n\n比价台没自动弹出来？回比价台点「📥 导入」粘贴即可（剪贴板里有备份）');
+    }, 6500);
   } catch (e) { alert('采集出错：' + e); }
 })();
 </script>
@@ -375,22 +388,23 @@ function openSearchModal(kw){
   document.getElementById('m-body').innerHTML=`
     <h2>「${esc}」页内还没有 — 三步采回来</h2>
     <div class="steps">
-      <div><b>①</b> <button class="pl-btn" style="padding:7px 14px;font-size:13px" onclick="copyKw('${kw.replace(/\\/g,'\\\\').replace(/'/g,"\\'")}');window.open('${url}','_blank')">复制关键词，打开${isJD?'京东':'淘宝'}搜索</button>${isJD?'<span class="tip" style="margin:0">　想只看自营：在结果页点一下「京东自营」筛选（可选）</span>':'<span class="tip" style="margin:0">　想只看官方店：在结果页点「天猫」筛选（可选）</span>'}</div>
-      <div><b>②</b> 在${isJD?'京东':'淘宝'}搜索结果页，点书签 <b>📥 采到比价台</b>（<a href="javascript:void(0)" onclick="openSetupModal()">没装？30 秒装好 →</a>）</div>
-      <div><b>③</b> 回本页点 <b>📥 导入</b> → 出现在页内，和另一平台合并比价</div>
+      <div><b>①</b> <button class="pl-btn" style="padding:7px 14px;font-size:13px" onclick="window.open('${url}','_blank')">打开${isJD?'京东':'淘宝'}搜索（关键词已自动带上）</button>${isJD?'<span class="tip" style="margin:0">　想只看自营：在结果页点一下「京东自营」筛选（可选）</span>':'<span class="tip" style="margin:0">　想只看官方店：在结果页点「天猫」筛选（可选）</span>'}</div>
+      <div><b>②</b> 在那个页面点书签 <b>📥 采到比价台</b>（<a href="javascript:void(0)" onclick="openSetupModal()">没装？30 秒装好 →</a>）</div>
+      <div><b>③</b> 完事 — 比价台自动弹出，结果已经进页里了，不用复制不用粘贴</div>
     </div>
-    <div class="tip" style="margin-top:12px">同一个关键词京东、淘宝各采一次，区头会给出「自营最低 vs 官方旗舰最低」的直接对比。不想装书签？把关键词发给 AutoClaw 也行。</div>`;
+    <div class="tip" style="margin-top:12px">同一个关键词京东、淘宝各采一次，区头会给出「自营最低 vs 官方旗舰最低」的直接对比。装的是旧版书签（要复制粘贴那版）？删掉旧的重新拖一次就有自动送回。</div>`;
   document.getElementById('mask').classList.add('show');
 }
 function openSetupModal(){
   document.getElementById('m-body').innerHTML=`
     <h2>📥 装「采到比价台」书签（一次，京东淘宝通用）</h2>
+    <div class="tip" style="margin:0 0 10px">🆕 已装过旧版书签？<b>删掉旧的，重新拖一次</b>——新版抓完自动弹回比价台，不用再复制粘贴。</div>
     <div class="steps">
       <div><b>①</b> 书签栏没显示？按 <b>Ctrl+Shift+B</b></div>
       <div><b>②</b> 把这个按钮 <a class="bm-drag" id="bm-drag" href="#">📥 采到比价台</a> <b>按住拖到书签栏</b> 松手</div>
-      <div><b>③</b> 以后：京东或淘宝搜好关键词 → 点书签 → 回本页「📥 导入」<span class="tip" style="margin:0">（手机平板不行；电脑 Edge/Chrome 均可）</span></div>
+      <div><b>③</b> 以后：京东或淘宝搜好关键词 → 点书签 → 比价台自动弹出、结果已导入<span class="tip" style="margin:0">（手机平板不行；电脑 Edge/Chrome 均可）</span></div>
     </div>
-    <div class="tip" style="margin-top:12px">书签做的事：在你已打开的京东/淘宝页面里，抓当前搜索结果前 20 件（价格、店名、促销标签、评论数）复制到剪贴板——只在你自己浏览器里进行，不经过任何第三方。</div>
+    <div class="tip" style="margin-top:12px">书签做的事：在你已打开的京东/淘宝页面里，抓当前搜索结果前 20 件（价格、店名、促销标签、评论数），自动送回比价台，同时复制到剪贴板备份——只在你自己浏览器里进行，不经过任何第三方。</div>
     <details style="margin-top:8px"><summary style="cursor:pointer;font-size:12.5px;color:var(--sub)">拖不动？手动加书签</summary><div class="tip">书签栏右键 → 添加书签，网址用这里：<button class="pl-btn ghost" style="padding:5px 12px;font-size:12px" onclick="copyBmCode(this)">复制采集代码</button></div></details>`;
   const a=document.getElementById('bm-drag');
   if(a) a.href='javascript:'+encodeURIComponent(document.getElementById('bm-src').textContent.trim());
@@ -399,7 +413,7 @@ function openSetupModal(){
 function openImportModal(){
   document.getElementById('m-body').innerHTML=`
     <h2>📥 导入采集结果（京东/淘宝通用）</h2>
-    <div class="tip" style="margin-top:8px">用法：京东或淘宝搜好关键词 → 点书签 <b>📥 采到比价台</b> → 回本页粘贴。<a href="javascript:void(0)" onclick="openSetupModal()">没装书签？30 秒装好 →</a></div>
+    <div class="tip" style="margin-top:8px">新版书签抓完会<b>自动弹出本页并导入</b>，不用来这手动贴——这里是备用通道（弹窗被拦/剪贴板备份时用）。<a href="javascript:void(0)" onclick="openSetupModal()">没装书签？30 秒装好 →</a></div>
     <textarea id="imp-ta" placeholder="点过书签后，剪贴板里就是采集结果——直接 Ctrl+V 粘到这里"></textarea>
     <div style="display:flex;gap:12px;margin-top:10px;align-items:center">
       <button class="pl-btn" onclick="doImport()">导入到页内</button>
@@ -517,6 +531,20 @@ async function doImport(){
   b.innerHTML='✓ 已导入「'+escH(pl.kw)+'」（'+(pl.site==='jd'?'京东':'淘宝')+' '+pl.items.length+' 件，该词共 '+n+' 件）— 同一关键词换平台再采一次即合并比价；重开页面也在';
   sec.scrollIntoView({behavior:'smooth'});
 }
+window.addEventListener('message', ev=>{
+  if(!/^https:\/\/([\w-]+\.)*(jd\.com|taobao\.com|tmall\.com)\/?$/.test(ev.origin)) return;
+  if(!ev.data||ev.data.type!=='gouwu-import') return;
+  let pl; try{ pl=typeof ev.data.payload==='string'?JSON.parse(ev.data.payload):ev.data.payload; }catch(e){ return; }
+  if(!pl||!Array.isArray(pl.items)||!pl.items.length) return;
+  try{ ev.source&&ev.source.postMessage({type:'gouwu-import-ack'},ev.origin); }catch(e){}
+  pl.site=(pl.site==='tb')?'tb':'jd';
+  const e=mergeImport(pl); const sec=renderKw(e);
+  if(!sec) return;
+  const b=document.getElementById('bench-out'); b.style.display='block';
+  const n=['jd','tb'].map(s=>e.sites[s]?e.sites[s].items.length:0).reduce((a,c)=>a+c,0);
+  b.innerHTML='✓ 书签自动送回「'+escH(pl.kw)+'」（'+(pl.site==='jd'?'京东':'淘宝')+' '+pl.items.length+' 件，该词共 '+n+' 件）— 同一关键词换平台再采一次即合并比价；重开页面也在';
+  sec.scrollIntoView({behavior:'smooth'});
+});
 function saveHtmlFile(){
   try{
     const clone=document.documentElement.cloneNode(true);
