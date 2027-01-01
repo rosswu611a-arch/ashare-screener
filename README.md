@@ -20,12 +20,24 @@
 
 每日 09:00 前使用，数据即上一交易日收盘口径（"次日强势股"语义）。
 
+> **2027-01 起首页为「QuantDeck 量化研究导航台」**：`index.html` 现在是整合全部功能模块的导航门户（侧边栏 + 卡片直达）；
+> 网页版筛选器工具本体移至 `screener.html`，功能不变。
+
 ## 📁 仓库结构
 
 ```
-index.html      # 工具本体（自包含单文件，含样式/脚本/说明）
+index.html      # QuantDeck 导航台（侧边栏 + 概览卡片，iframe 内嵌各模块）
+screener.html   # A股次日强势股筛选器工具本体（自包含单文件，原 index.html）
 subscribe.html  # 微信推送订阅页（自助填写 SendKey + 当场测试）
+docs.html       # 系统文档（由最新 README 渲染）
+radar.html      # 轮动雷达（五股趋势轮动看板）
+fund/           # 偏股基金快筛快照（rank.js/types.js）+ 月报 monthly-2026-12.html
 daily/          # 每日榜单存档（每日任务自动发布，index 自动跳转最新一期）
+weekly/         # 周度翻倍 Top20 存档 + 交互筛选页 screen.html
+alts/           # 期权/数字货币研究专区（周报、月报、观察页、usopt-10x 筛选器）
+lottery/        # 彩票机选研究台
+sim/            # 模拟盘（curve.png 收益曲线 + report.html 报告页）
+private/        # 私密研究区（密码门：期权周度 / 币月度 / uSMART 收益台）
 ```
 
 ## 📮 微信推送订阅

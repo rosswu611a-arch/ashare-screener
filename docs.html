@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>系统文档 · QuantDeck</title>
+<style>
+:root{--bg:#0a0e16;--panel:#111826;--line:#1f2a3d;--txt:#e8ecf4;--muted:#8d95a8;--gold:#ffc861;--cyan:#67e8f9}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.85 -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;padding:30px 18px 70px}
+.wrap{max-width:900px;margin:0 auto}
+h2,h3,h4,h5,h6{margin:30px 0 10px;line-height:1.5}
+h2{font-size:19px;letter-spacing:.5px;border-left:3px solid var(--gold);padding-left:12px}
+h3{font-size:16px;color:var(--gold)}
+h4{font-size:14px;color:var(--cyan)}
+p{margin:8px 0}
+ul,ol{margin:8px 0;padding-left:24px}
+li{margin:5px 0}
+li::marker{color:var(--gold)}
+b{color:#fff}
+code{background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:5px;padding:1px 6px;font-size:12.5px;font-family:Consolas,Menlo,monospace;color:#ffd9a0}
+pre{background:#0c1220;border:1px solid var(--line);border-radius:12px;padding:14px 16px;overflow-x:auto}
+pre code{background:none;border:0;padding:0;color:#c8d6f0;white-space:pre}
+a{color:var(--cyan);text-decoration:none}
+a:hover{text-decoration:underline}
+.bq{background:rgba(255,200,97,.06);border:1px solid rgba(255,200,97,.25);border-left:3px solid var(--gold);border-radius:10px;padding:6px 16px;margin:12px 0;color:var(--muted)}
+.bq p{margin:6px 0}
+table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:12.5px;margin:12px 0}
+th,td{padding:8px 12px;border-bottom:1px solid rgba(255,255,255,.05);text-align:left}
+th{color:var(--muted);font-size:11.5px;letter-spacing:1px;background:rgba(255,255,255,.03)}
+tr:last-child td{border-bottom:0}
+hr{border:0;border-top:1px dashed var(--line);margin:26px 0}
+.top{text-align:center;padding:6px 0 18px}
+.top .o{color:var(--gold);letter-spacing:4px;font-size:11px;font-weight:700}
+.top h1{font-size:24px;margin:8px 0 4px}
+.top .s{color:var(--muted);font-size:12.5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="o">SYSTEM MANUAL</div>
+    <h1>系统文档</h1>
+    <div class="s">由最新版本 README（2026-12-16 r9）渲染 · 覆盖功能、口径、定时任务与已知局限</div>
+  </div>
+  <h2>A股“翻倍潜力”周度筛选器（命令行版）</h2>
+<div class="bq">
+<p><b>免责声明</b>：本仓库内的工具均为<b>通用量化研究工具</b>，输出为按统一模型计算的通用排序与估算，</p>
+<p>不针对任何特定投资者，<b>不构成证券投资咨询服务或投资建议，不承诺任何收益</b>；</p>
+<p>历史表现不代表未来，行情数据来自公开接口不作保证，据此操作产生的损失由使用者自行承担。</p>
+<p>投资有风险，入市需谨慎；如需投资建议，请联系持牌证券经营机构。</p>
+</div>
+<h3>功能</h3>
+<ul>
+<li>每周运行一次，输出 <b>Top 20</b> 股票，按“预计翻倍速度 + 营收业绩”综合排序；</li>
+<li>每只给出：预计翻倍时间（月）、营收/净利同比、估值、波动率、</li>
+</ul>
+<p><b>突破买点 / 回调买点 / 止损价 / 分批止盈目标价 / 买点时间窗口（估算）</b>；</p>
+<ul>
+<li>结果存入<b>用户文档库</b> <code>Documents\stock\weekly\日期_top20.csv</code>（Excel 可直接打开），并自动与<b>上一期名单</b>对比新进/退出；</li>
+<li>数据源：akshare（东方财富公开接口），免费、无需 token，仅用于研究。</li>
+</ul>
+<h3>安装</h3>
+<pre><code>
+pip install -r requirements.txt
+</code></pre>
+<h3>每周使用</h3>
+<pre><code>
+python stock_screener.py          # 默认参数：全A筛选 Top 20
+</code></pre>
+<p>建议每周一收盘后运行一次；首次运行约需 3~8 分钟（拉取全市场业绩报表），之后当天重跑走缓存会快很多。</p>
+<h3>每日报告（daily_screener.py）</h3>
+<p>文档库里的 <code>ashare-screener.html</code>（次日强势股筛选器）的自动化版本，评分口径与其完全一致：</p>
+<p>新浪行情列表 + 腾讯日K，7 因子打分（趋势25 / 动量20 / 量能15 / 当日强度15 / 波动率10 / 突破位置10 / 换手5）。</p>
+<p>2026-12-16 起新增<b>板块雷达</b>与<b>三大技术形态信号</b>：</p>
+<ul>
+<li>🧭 <b>板块雷达</b>：从新浪 49 个行业板块里选出 3 个——🔥 热门板块 ×2（今日涨幅居前且板块内多数个股上涨）+</li>
+</ul>
+<p>🌱 潜力板块 ×1（涨幅尚小 &lt;3% 但成交额居前，放量观察口径）；每个板块按「形态信号数量 → 七因子评分」精选 3 只个股，</p>
+<p>报告新增板块双表 + 板块精选表，推送同步骤增加 🔥/🌱/📌 三段；</p>
+<ul>
+<li>📈 <b>三大技术形态信号</b>（全部公开输出统一叫「技术形态信号」，不出现“买入”字样）：</li>
+</ul>
+<p>① 突破20线＝近3日收盘首次上穿20日均线、且突破前 ≥10 根窄幅横盘（区间振幅 ≤13%）；</p>
+<p>② 布林开口＝20日布林带宽较昨日 ×1.05、较5日前 ×1.15 同步放大且收盘中轨之上；</p>
+<p>③ 20线企稳＝近5日回踩均未有效跌破20日线（0.98 倍）、今收其上、均线走平上翘；</p>
+<p>三条全中显示「三信号共振」。Top 50 表新增信号列、名称列加申万二级行业标签（东财数据中心），CSV 末尾新增</p>
+<p><code>industry / sig / sig_brk / sig_bb / sig_stab</code> 5 列，另存 <code>{数据日期}_radar.json</code>；</p>
+<ul>
+<li>板块雷达任一环节失败只跳过该板块，不影响主榜单生成与推送。</li>
+</ul>
+<ul>
+<li>周一至周五 15:40 由定时任务运行（收盘后 10 分钟，全天成交额已定型）：用<b>当日收盘</b>数据生成“次日强势股” Top 50；注：盘前 09:00 新浪实时快照价格与成交额全为 0，根本筛不出东西，曾因此整周空转，已改收盘后</li>
+<li>输出到 <code>Documents\stock\daily\数据日期_top50.html</code>（点击行可展开因子明细）+ 同名 <code>.csv</code>；</li>
+<li>数据日期相同不重复生成（周末/节假日自动跳过）；</li>
+<li>报告附带“回测同分段命中率”，回测缓存每 7 天自动刷新（随机 150 只 × 近 130 根K线逐日打分）；</li>
+<li>手动运行：<code>python stock-screener\daily_screener.py</code>，参数 <code>--force</code> 强制重跑、<code>--no-bt</code> 跳过回测、</li>
+</ul>
+<p><code>--no-radar</code> 跳过板块雷达（更快）、<code>--dry-run</code> 只生成报告不推送/不发布/不出草稿、<code>--outdir</code> 换目录。</p>
+<h3>微信推送（Server酱）</h3>
+<p>每日/每周任务完成后会自动把 Top 10 摘要推送到<b>个人微信</b>（服务号「方糖」）。启用方式：</p>
+<ol>
+<li>打开 sct.ftqq.com，微信扫码登录，在「SendKey」页面复制 SCT 开头的密钥；</li>
+<li>填入 <code>Documents\stock\notify_config.json</code> 的 <code>serverchan_sendkey</code> 字段；</li>
+<li>首次使用需在 Server酱页面按引导关注服务号「方糖」完成绑定。</li>
+</ol>
+<p>未配置时脚本照常运行，只是不推送；命令行加 <code>--no-notify</code> 可临时跳过。</p>
+<h4>订阅名单（多人推送）</h4>
+<p><code>Documents\stock\subscribers.json</code> 存放朋友们的 SendKey：<code>{"keys": ["SCT…", "SCT…"]}</code>。</p>
+<p>朋友自助订阅：打开网页版底部的「订阅微信推送」，填自己的 Key 并测试，然后把 Key 发给你；你把它加进 <code>keys</code> 数组即可（退订删除对应项）。</p>
+<p>此后每日/每周任务自动推送给站长 + 全部订阅者；每人消耗<b>自己的</b> Server酱 免费额度（5条/天），站长额度不受影响。单个订阅者失败不影响其余发送，推送结果打印 <code>成功 X/Y</code>。</p>
+<div class="bq">
+<p>合规提醒：推送仅限免费分享给朋友；<b>收费推送名单 = 无牌荐股，违法</b>，变现请走课程/打赏/工具订阅等形态。</p>
+</div>
+<h3>📱 公众号图文草稿（可选）</h3>
+<p><code>wechat_draft.py</code> 把最新一期每日报告转成可直接发布的公众号图文（公众号「Mn的冒险」/ gh_303ee62772ee）：</p>
+<pre><code>
+python stock-screener\wechat_draft.py            # 日榜草稿（用最新一期）
+python stock-screener\wechat_draft.py --date 2026-12-08
+python stock-screener\wechat_draft.py --weekly   # 周汇总（最近一周各期日榜）
+</code></pre>
+<p>输出到 <code>文档库\stock\wechat\&lt;日期&gt;\</code>：draft html（浏览器全选复制→粘进公众号编辑器）、cover png（封面）、发布指引.txt。日榜在每日任务后自动调用；周汇总在每周六周度任务后自动调用；标题/正文已做合规处理（无荐股话术、保留免责声明）。</p>
+<h3>🔎 偏股基金快速筛选（网页版）</h3>
+<p>站点新增 <code>fund.html</code>：https://rosswu611a-arch.github.io/ashare-screener/fund.html</p>
+<p>首页有入口。选收益区间/门槛模式（基准一倍或自定义）/要几只/类型/公司范围/剔除项 → 点“一键筛选”即时出名单。数据来自<b>每日自动更新的同源快照</b>：</p>
+<ul>
+<li><code>publish_fund_data.py</code> 抓天天基金排行+类型+申购状态，瘦身成 <code>site/fund/rank.js + types.js</code>（约 2MB）随站点发布；天天基金排行接口带 Referer 防盗链，浏览器直连会被拒，所以必须走同源快照</li>
+<li>已挂到 daily_screener.py 收尾自动调用（每交易日 15:40 更新快照，失败不影响榜单）；也可手动 <code>python stock-screener\publish_fund_data.py</code></li>
+<li>快照行格式：代码|名称|近1年|近2年|近3年|今年来|成立日期|净值日期|申购状态；申购口径与月报一致：<b>限大额照常入选，只刷暂停申购/封闭</b></li>
+</ul>
+<h3>📊 偏股基金月报（fund_monthly.py）</h3>
+<p>每月一次：以国投瑞银策略精选混合（000165）为基准，从优质基金公司的主动权益基金里选出近 1 年收益率至少是基准一倍的优质基金 50 只，<b>剔除黄金/白银等贵金属商品类基金</b>（基准只写基金名称，不出现基金经理姓名）：</p>
+<pre><code>
+python stock-screener\fund_monthly.py           # 定时任务每月 1 日 09:30 自动运行
+python stock-screener\fund_monthly.py --no-notify   # 只生成本地报告不推送
+</code></pre>
+<ul>
+<li>基准：国投瑞银策略精选混合（000165，灵活配置型）2018-01-06 上任管理至今；基准近 1 年为负时，门槛取“正收益即显著跑赢”</li>
+<li>范围：白名单公司旗下 混合型-偏股 / 股票型 / 混合型-灵活；申购状态放行“开放申购”与“限大额”（小额照常可买），只刷“暂停申购/封闭”；份额去重保留 A 类</li>
+<li>门槛：近 1 年 ≥ 2×基准（或正收益）、成立满 1 年、规模 ≥ 2 亿、现任经理在本基金任职满 1 年（东财 F10 核验）</li>
+<li>数据：天天基金公开接口（收益/类型）+ 雪球（规模/成立）+ 东财 F10（经理任职）；白名单可在 <code>Documents\stock\fund_whitelist.json</code> 编辑（解析失败自动回退内置默认）</li>
+<li>输出：<code>Documents\stock\fund\&lt;数据月份&gt;_偏股基金月报.html/.csv</code>；<b>公众号图文草稿</b>自动生成到 <code>Documents\stock\wechat\&lt;数据月份&gt;-fund\</code>（draft html 全内联样式可直接粘进公众号编辑器，<b>正文只放前 20 名摘要控篇幅，完整 50 只引导阅读原文网页版/月报文件</b> + 发布指引.txt + 封面 cover.png，“稳稳的幸福”主题，阅读原文设为网页版筛选器）；Server酱 纯文字摘要推站长+订阅者（每月 1 条，不挤周末额度）</li>
+</ul>
+<h3>🚀 美股期权十倍周报（usopt_weekly.py）</h3>
+<ul>
+<li>每周六 10:00 由定时任务自动运行（也可手动：<code>python stock-screener\usopt_weekly.py [--no-notify] [--skip-refresh]</code>）</li>
+<li>先调 <code>Documents\stock\refresh-usopt-data.ps1</code> 下载 63~65 只高流动性美股的期权链快照（同时注入本地筛选器 <code>usopt-10x.html</code>），再用 Python 复刻网页同款定价模型：每个到期日拟合波动率微笑曲线 → 二叉树算「权利金 ×10」触达概率 → 流动性等级 ≥ B 才入榜</li>
+<li>输出：<code>Documents\stock\usopt\weekly\&lt;日期&gt;_美股期权十倍周报.html/.csv</code>（40 名，含五倍概率/期望倍数/本周Δ概率）</li>
+<li>公众号草稿：<code>Documents\stock\wechat\&lt;日期&gt;-usopt\</code>（正文前 15 名 + 发布指引 + 封面）</li>
+<li>合规：期权高风险可能全损；「十倍概率」是市场定价数学口径不是预测；期望倍数 &lt;1 如实展示</li>
+</ul>
+<h3>🪙 数字资产现货月报（crypto_monthly.py）</h3>
+<ul>
+<li>每月 1 日 14:30 由定时任务自动运行（也可手动：<code>python stock-screener\crypto_monthly.py [--no-notify] [--source auto]</code>）</li>
+<li>数据源自动回退：先试 CoinGecko（本机网络不可达），自动落 CoinLore（实测可达；无 ATH/30d/1y 时报告相应列自动隐藏显示 —）</li>
+<li>口径：千倍档（市值 ≤ $1000万 且 24h 成交 ≥ $200万）与百倍档（$1000万–$1亿 且 成交 ≥ $500万），按市值从小到大；剔除稳定币、wrapped/staked 衍生份额、贵金属锚定（PAXG/XAUT）</li>
+<li>输出：<code>Documents\stock\crypto\monthly\&lt;月份&gt;_数字资产现货月报.html/.csv</code>（千倍档 51 + 百倍档 40，实测首期）</li>
+<li>公众号草稿：<code>Documents\stock\wechat\&lt;月份&gt;-crypto\</code>（千倍档前 10 + 百倍档前 15 + 发布指引 + 封面）；标题避开「百倍币/千倍币」字样</li>
+</ul>
+<h3>🖥️ 统一观察页（美股期权 + 数字资产）</h3>
+<ul>
+<li><code>Documents\stock\美股期权_数字货币观察.html</code>：双 Tab 合并页，两个脚本各自把最新结果注入自己的数据区块（<code>/*ALTS-USOPT-BEGIN*/</code> / <code>/*ALTS-CRYPTO-BEGIN*/</code> 标记，与 usopt-10x.html 同款注入方式）</li>
+<li>全部宽表格套横向滚动容器（<code>.tw</code>，overflow-x:auto + min-width），手机/平板/桌面三档宽度实测零页面溢出</li>
+</ul>
+<h3>🌐 每日榜单线上发布（自动）</h3>
+<p><code>publish_daily.py</code> 把未发布的每日报告复制进站点仓库并推送 GitHub Pages（自动回补历史期数、线路抖动重试 5 次）：</p>
+<ul>
+<li>线上地址：https://rosswu611a-arch.github.io/ashare-screener/daily/（自动跳转最新一期，含最近 15 期存档列表）</li>
+<li>每日任务生成报告后自动调用；发布失败不影响本地报告，下次运行自动补推</li>
+</ul>
+<h3>🌐 期权/数字货币研究专区线上发布（自动）</h3>
+<p><code>publish_alts.py</code> 把三样东西发布到 GitHub Pages 的 <code>alts/</code> 目录（2026-12-16 起）：</p>
+<ul>
+<li>美股期权十倍周报（增量存档 <code>alts/usopt/&lt;日期&gt;.html</code>，自动跳最新）+ 数字资产现货月报（<code>alts/crypto/&lt;月份&gt;.html</code>）</li>
+</ul>
+<p>+ 统一观察页（<code>alts/observe.html</code>，每期数据注入后同步）；</p>
+<ul>
+<li>总入口：https://rosswu611a-arch.github.io/ashare-screener/alts/ （最新两份报告 + 全部存档 + 观察页，含免责声明）；</li>
+<li><b>只发布 HTML</b>（公开网页口径），CSV 不上；入口与存档页均带「可能损失全部本金/权利金」合规警示；</li>
+<li>每交易日 15:40 由每日榜单任务收尾自动调用（publish_daily 之后）；先用 git ls-remote 20 秒探测 GitHub，</li>
+</ul>
+<p>不可达立即退出不拖任务——本地站点目录已更新，线路恢复后任何一次运行自动补推（2026-12-10 起 GitHub 线路中断，</p>
+<p>已有 12-12 期权周报与 12 月数字货币月报在本地就绪待推）。</p>
+<ul>
+<li>发布范围含 <code>alts/</code> 与 <code>lottery/</code>（彩票机选研究台，2026-12-16 起）：开奖数据缓存由 update_lottery_data.py</li>
+</ul>
+<p>在每次发布前自动刷新（大乐透体彩官方接口 300 期 + 双色球福彩官方接口 100 期），网页浏览器端直连体彩接口</p>
+<p>取大乐透实时数据；双色球官方接口不允许跨域，网页读同源缓存 + 支持手动粘贴。</p>
+<h3>🎰 彩票机选研究台（lottery/index.html）</h3>
+<ul>
+<li>大乐透 + 双色球通用随机机选与统计展示，仅供娱乐：热号/冷号加权、和值/奇偶/连号过滤、必选/排除、</li>
+</ul>
+<p>避开生日号、错杀检验（用历史开奖检验过滤条件会错杀多少期）、胆拖计算器、频次统计与卡方检验；</p>
+<ul>
+<li>浏览器直连体彩官方接口取大乐透实时开奖（接口自带跨域许可，页面即开即用）；双色球官方接口不允许跨域，</li>
+</ul>
+<p>网页读同源缓存 <code>lottery/data/ssq.json</code>（update_lottery_data.py 每交易日 15:40 自动刷新），</p>
+<p>备用 jsDelivr 镜像 + 手动粘贴历史数据；首次加载后缓存进浏览器 localStorage；</p>
+<ul>
+<li>开奖数据卡片下方红字大号显示<b>下次开奖时间</b>（大乐透周一/三/六 21:25，双色球周二/四/日 21:15，</li>
+</ul>
+<p>按所选玩法自动切换并估算小时数）；</p>
+<ul>
+<li>页面顶部与底部均带「独立随机事件、无法预测、不提高中奖率、未满18周岁禁止购彩」声明；</li>
+<li>线上地址：https://rosswu611a-arch.github.io/ashare-screener/lottery/（含在 publish_alts 发布范围）。</li>
+</ul>
+<h3>🔒 私密研究区 + 周度手动筛选页（publish_private.py）</h3>
+<p>三个页面（2026-12-16 起），由 <code>publish_private.py</code> 从最新 CSV 自动生成（只上 HTML，不推送、无 Server酱）：</p>
+<ul>
+<li><code>private/usopt.html</code> 美股期权周度（<b>密码门</b>，v3 2026-12-16 晚，页面模板独立在</li>
+</ul>
+<p><code>stock-screener/usopt_page.html</code>）：</p>
+<ul>
+<li><b>合约直接写法</b>：合并列 <code>行权价+C/P</code>（如 320C=行权价320看涨、200P=看跌），榜首黄色速览块列出</li>
+</ul>
+<p>概率榜前六的合约（如 <code>AMZN 320C 8.8% · 69天</code>）；</p>
+<ul>
+<li><b>时间分桶</b>：当周(1-7天)/下周(8-14天)/下月(15-45天)/更远(&gt;45天)/含财报，以报告日为基准；</li>
+<li><b>高波动日历 Tab</b>：报告日后 45 天内——四巫日（季末第三个周五，规则计算）与月度到期</li>
+</ul>
+<p>（每月第三个周五）自动标出受影响合约（到期日命中的标的）、黑色星期五（感恩节次日，11月第4个</p>
+<p>周四+1，规则计算）、FOMC 决议日与 CPI 发布日（官方日历硬编码在 <code>publish_private.py</code></p>
+<p>的 <code>FOMC_DAYS</code>/<code>CPI_DAYS</code>，2026-12 查证 federalreserve.gov/bls.gov，<b>每年初补录下一年</b>）、</p>
+<p>财报日（来自 CSV）；全量 40 张合约大表 + 方向/流动性/概率/成本筛选 + 排序；</p>
+<ul>
+<li><code>private/crypto.html</code> 数字资产月度（<b>密码门</b>，页面模板独立在 <code>stock-screener/crypto_page.html</code>）：</li>
+</ul>
+<p>按档位分组的紧凑表（标的代码叠行、市值与 24h 成交叠行、7天/30天/1年涨幅红涨绿跌、距ATH），</p>
+<p>已去掉无用的「首次记录」列；表格带横向滚动容器，手机上不再撑破卡片；</p>
+<ul>
+<li><code>weekly/screen.html</code> 周度翻倍 Top20 <b>手动筛选页</b>（公开）：搜索/行业/综合分/60日涨幅筛选、</li>
+</ul>
+<p><b>技术面筛选</b>（RSI区间、MACD红绿柱、120日涨幅、20日均成交额、年化波动率上限）、</p>
+<p><b>基本面筛选</b>（PE上限仅盈利、PB上限、营收/净利同比下限、总市值区间）、</p>
+<p>下拉排序 + <b>点表头任意列排序</b>（再点反向）、点行展开买点/止损/目标/卖点规则；</p>
+<ul>
+<li><b>密码门实现</b>：页面源码不含任何明文数据——内容 JSON 经密码派生 SHA-256 密钥流 XOR 加密后以 base64</li>
+</ul>
+<p>嵌入，浏览器 WebCrypto 同算法解密；属阻挡级保护（防随意查看），非专业加密；本机可记住密码；</p>
+<ul>
+<li><b>改密码</b>：改 <code>publish_private.py</code> 顶部 <code>PASSWORD</code> 常量后重跑（或等下次自动更新）；两页共用一个密码；</li>
+<li>自动更新时机：周六 09:30 周度筛选、周六 10:00 期权周报、每月 1 日数字货币任务收尾自动调用</li>
+</ul>
+<p>（幂等，内容没变不提交）；GitHub 不可达时本地更新待补推，同 publish_alts。</p>
+<h3>⚠️ git 路径兜底（2026-12-16 重大修复）</h3>
+<p>任务计划环境（wscript→cmd→python）的 PATH <b>没有 git</b>（git 在 AutoClaw 自带目录</p>
+<p><code>...\AutoClaw2\resources\vendor\git\cmd\git.exe</code>，只有会话环境有），导致任务链里所有发布器一调 git</p>
+<p>就报 <code>FileNotFoundError: [WinError 2]</code>，历史上每次都靠手动补推的真正根因。修复：</p>
+<ul>
+<li><code>publish_daily.py</code> 加 <code>_git_exe()</code>：shutil.which 找不到就回退到 AutoClaw 自带 git；</li>
+</ul>
+<p><b>publish_weekly.py / publish_fund_data.py 都是 <code>from publish_daily import git</code>，修一处修三处</b>；</p>
+<ul>
+<li><code>publish_alts.py</code> / <code>publish_private.py</code> 各自同款 <code>_git_exe()</code>；</li>
+<li>顺手修：①重试时第二次 commit 报 "no changes added to commit" 被误判为失败（现在五个发布器都认</li>
+</ul>
+<p>两种文案，fund_data 本来就有）；②publish_alts 改为<b>先本地提交再探测</b>（提交不需要网络，探测失败</p>
+<p>变更也在本地排队）；③publish_daily/alts/private 在「无新增内容」时若本地有未推提交（ahead）也继续推。</p>
+<h3>🌐 周度名单线上发布（自动）</h3>
+<p><code>publish_weekly.py</code> 把 <code>Documents\stock\weekly\</code> 里的周度 CSV 转成网页发布到 GitHub Pages（同样自动回补历史期数、重试 5 次）：</p>
+<ul>
+<li>线上地址：https://rosswu611a-arch.github.io/ashare-screener/weekly/（自动跳转最新一期，含最近 15 期存档列表）</li>
+<li>每周六任务在微信推送前自动调用，推送文字里的「在线完整名单」就是这个地址（每期直链 <code>weekly/&lt;日期&gt;_top20.html</code>）</li>
+<li><b>合规裁剪</b>：公开网页只含研究属性列（排名/代码/名称/行业/现价/综合分/翻倍时间/涨幅/营收净利同比/市值）；CSV 里的目标价、止损价、买点、卖点等操作类字段一律不上公开网页；周度推送文字也已删去「突破买点」字样</li>
+<li>周六任务收尾还会调 <code>wechat_draft.py --weekly</code> 生成公众号周稿（含「翻倍潜力 Top20」榜单章节 + 模拟盘章节，周稿的“阅读原文”设为周榜页）+ <code>push_sim_weekly</code> 推送《模拟盘周报》</li>
+</ul>
+<h3>📥 订阅名单自动读取（企微收集表单）</h3>
+<p>朋友也可在订阅页点「订阅登记表单」（企微智能表格表单，只有一个框：粘贴 SendKey 即可提交）；</p>
+<p><code>ingest_subscribers.py</code> 定时读取该表单记录（兼容分段数组/纯字符串两种文本格式），校验格式后自动加入 subscribers.json 并 Server酱 通知站长：</p>
+<pre><code>
+python stock-screener\ingest_subscribers.py   # 定时任务每日 08:40 / 20:40 自动运行
+</code></pre>
+<h3>🎮 模拟盘（paper_trading.py）</h3>
+<p>10 万元模拟资金，自动跟踪每日榜单：<b>当日 14:30 市价买入 → 下一交易日 10:30 市价卖出</b>，共 5 仓、每仓约 2 万（按 100 股取整），计入佣金/印花税/过户费。实时收益率 = 已实现盈亏 + 持仓浮动盈亏。<b>某仓现金不够买当前排名的票时，沿榜单向后顺延，找买得起的票补位</b>（实测 4.5 万现金时会一路顺延到第 28 名补仓）；钱实在买不起一手则干净收手，不硬买。</p>
+<ul>
+<li>成交价：取 5 分钟 K 线在精确时点的价格（新浪数据源，东财兑底），成交确定、可复现；历史分钟数据本地缓存</li>
+<li>状态与流水：<code>Documents\stock\sim\paper_state.json</code> / <code>paper_trades.csv</code> / <code>paper_report.txt</code></li>
+<li>定时任务：交易日 10:35（卖出到期仓位）与 15:10（当日建仓）自动运行；下午那次把《模拟盘日报》推送到站长微信（Server酱，只发站长）</li>
+<li>周报：<code>wechat_draft.py --weekly</code> 自动生成<b>模拟盘收益曲线图 + 文字说明</b>（含本周动态、当前持仓），随公众号周稿发布；<b>月度小结</b>随当月最后一个周六的周报发出（汇总当月整月已平仓轮次；月末买入、下月才卖出的轮次计入下月小结；发过自动标记不重复）；同时自动把最新曲线图发布到网站 <code>sim/curve.png</code>（稳定链接），并向站长微信 Server酱 推送《模拟盘周报》（<b>纯文字摘要</b>，当月最后一个周六带月度小结；Server酱推送一律只用文字）</li>
+<li>手动运行：<code>python stock-screener\paper_trading.py</code>（自动补算到期动作 + 实时报告）；<code>--report</code> 只看报告不动账</li>
+<li>起点：2026-12-04（上周五）。当天与周一尚无榜单存档，记为「无榜单」；首个完整轮次从 12-08 开始</li>
+<li>⚠️ 模拟盘数据为研究演示，不构成投资建议，不承诺收益，历史表现不代表未来</li>
+</ul>
+<h3>输出位置与定时任务（已配置）</h3>
+<p><b>2026-12-10 起全部由 Windows 任务计划程序执行（零积分）</b>：任务在 <code>任务计划程序 → AutoClawStock\</code> 文件夹下，</p>
+<p>由 <code>run_task.ps1</code> 包装器统一执行（防重 → 执行 → 超时终止 → 失败自动重试一次 → 仍失败写 <code>Documents\stock\task_health\failures.jsonl</code> 并 Server酱 微信告警）。</p>
+<p><b>2026-12-16 起窗口不再弹出</b>：任务入口改为 <code>wscript.exe run_task_hidden.vbs</code>（GUI 子系统，无控制台），</p>
+<p>由它隐藏启动 PowerShell 包装器，桌面不再闪黑窗；机制测试通过（隐藏链路 code=0）。</p>
+<p>AutoClaw 侧 7 个定时任务已停用（保留可随时 resume），另留一个「任务看门狗」AI 任务（每晚 21:30，<code>check_failures.py</code> 体检，无失败只回一句话；有失败自动诊断修复）。</p>
+<p>手动跑某个任务：<code>python stock-screener\&lt;脚本名&gt;</code>；重装系统后重建全部计划任务：<code>powershell -File stock-screener\register_tasks.ps1</code>（.ps1 必须带 BOM 保存，否则 PowerShell 5.1 读中文注释会报语法错）。</p>
+<table><thead><tr><th>任务</th><th>时间</th><th>输出</th></tr></thead><tbody>
+<tr><td>周度翻倍筛选</td><td>每周六 09:30</td><td><code>Documents\stock\weekly\日期_top20.csv</code></td></tr>
+<tr><td>每日次日强势股</td><td>周一至五 15:40</td><td><code>Documents\stock\daily\数据日期_top50.html/.csv</code></td></tr>
+<tr><td>模拟盘（卖出到期仓位）</td><td>交易日 10:35</td><td><code>Documents\stock\sim\paper_report.txt</code></td></tr>
+<tr><td>模拟盘（当日建仓 + 日报推送）</td><td>交易日 15:10</td><td>同上 + 站长微信《模拟盘日报》</td></tr>
+<tr><td>基金月报</td><td>每月 1 日 09:30</td><td><code>fund\月份_偏股基金月报.html/.csv</code> + 公众号草稿</td></tr>
+<tr><td>美股期权十倍周报</td><td>每周六 10:00</td><td><code>usopt\weekly\日期_美股期权十倍周报.html/.csv</code> + 公众号草稿</td></tr>
+<tr><td>数字资产现货月报</td><td>每月 1 日 14:30</td><td><code>crypto\monthly\月份_数字资产现货月报.html/.csv</code> + 公众号草稿</td></tr>
+</tbody></table>
+<p>错过会在当天内补跑（StartWhenAvailable，电脑休眠中错过则唤醒后立即补跑）；默认写入用户文档库（资源管理器直接可见），换目录用 <code>--outdir 路径</code>。</p>
+<p>常用参数：</p>
+<table><thead><tr><th>参数</th><th>默认</th><th>说明</th></tr></thead><tbody>
+<tr><td><code>--top N</code></td><td>20</td><td>输出数量</td></tr>
+<tr><td><code>--candidates N</code></td><td>60</td><td>进入二阶段精筛的候选数</td></tr>
+<tr><td><code>--periods N</code></td><td>3</td><td>用于业绩趋势的最近报告期数</td></tr>
+<tr><td><code>--min-cap</code></td><td>30</td><td>最低总市值（亿元，0 不限）</td></tr>
+<tr><td><code>--min-amount</code></td><td>3000</td><td>最低当日成交额（万元，0 不限）</td></tr>
+<tr><td><code>--min-price</code></td><td>2</td><td>最低股价（元）</td></tr>
+<tr><td><code>--exclude-star</code></td><td>关</td><td>加上则剔除科创板(688)</td></tr>
+<tr><td><code>--asof YYYY-MM-DD</code></td><td>关</td><td>回溯模式：K线/指标按该日期（如上周五）收盘截断，快照仍为当前（近似回补）</td></tr>
+<tr><td><code>--outdir 路径</code></td><td><code>文档库\stock</code></td><td>名单输出目录（周度CSV存到 <code>路径/weekly/</code>）</td></tr>
+<tr><td><code>--limit N</code></td><td>0</td><td>调试：只取成交额前 N 只快速测试</td></tr>
+<tr><td><code>--no-cache</code></td><td>关</td><td>强制重新拉取数据</td></tr>
+</tbody></table>
+<p>默认过滤：剔除 ST/退市、北交所、股价 &lt; 2 元、小市值、流动性过差的股票。</p>
+<p><b>数据源自动切换</b>：东财 push2 行情/K线被限流时，自动改用腾讯批量行情（qt.gtimg.cn）+ 新浪日 K；</p>
+<p>业绩报表走东财 datacenter 域名，不受 push2 限流影响。备用模式下没有全市场“60日涨幅”字段，</p>
+<p>一阶段改按“业绩+流动性”排名、候选池扩大到 300 只，再在二阶段用真实日 K 计算动量重新打分。</p>
+<p><b>当日数据延迟</b>：新浪日 K 的当日 bar 常有数小时延迟（收盘后几小时才可取），东财 push2his 被限流时</p>
+<p>若只靠新浪，盘后立刻运行会拿到上一交易日数据。程序会自动用腾讯实时快照把当日 bar 补进 K 线，</p>
+<p>因此周五 16:00 的定时任务也能拿到当天收盘数据。缓存分盘前/盘后两套，同日重跑不会拿到旧数据。</p>
+<p><b>读数说明</b>：</p>
+<ul>
+<li>“预计翻倍时间(月)”是机械外推：动量+业绩混合增速下股价翻倍所需月数，超过 24 个月在控制台显示 <code>24+</code>、CSV 中记为 24；</li>
+</ul>
+<p>最终名单优先输出可估算的股票，实在不足时才用动量/业绩次优的补齐；</p>
+<ul>
+<li>新上市公司的营收/净利同比可能有极端值（上年基数小），打分时已截尾，但 CSV 中仍显示原始值，请自行甄别。</li>
+</ul>
+<h3>方法（排序逻辑）</h3>
+<p><b>一阶段（全市场）</b>：实时行情 + 最近 3 期业绩报表 →</p>
+<p><code>一阶段分 = 0.55 × 60日动量分位 + 0.45 × 业绩分位</code>（业绩分 = 0.5×营收同比 + 0.3×净利同比 + 0.2×营收增速环比变化），取前 60 名进入二阶段。</p>
+<p><b>二阶段（候选池）</b>：逐只计算日 K 指标，综合分（满分 100）：</p>
+<table><thead><tr><th>部分</th><th>权重</th><th>内容</th></tr></thead><tbody>
+<tr><td>翻倍速度分</td><td>45</td><td>按“预计翻倍时间”的倒数排名</td></tr>
+<tr><td>业绩分</td><td>30</td><td>营收/净利增速、增速变化在候选池内的分位</td></tr>
+<tr><td>技术形态分</td><td>15</td><td>站上 MA20(+4)、MA20&gt;MA60(+4)、MACD 柱&gt;0(+3)、量能趋势(+2)、RSI 区间(+2)</td></tr>
+<tr><td>风险分</td><td>10</td><td>年化波动率越低分越高；120日回撤 &gt; 35% 扣分</td></tr>
+</tbody></table>
+<p><b>预计翻倍时间</b>：<code>T = ln2 / ln(1+月增速)</code>，</p>
+<p>月增速 = 0.6 × 技术月增速（60日涨幅年化，截尾 [-8%, +20%]）+ 0.4 × 业绩月增速（营收/净利同比折算，截尾 [-2%, +8%]）。</p>
+<p>超过 24 个月显示 <code>24+</code>。<b>注意：这是把历史速度直接外推，实际股价不保证延续。</b></p>
+<p><b>买卖点规则</b>（可解释的规则，而非黑盒日期）：</p>
+<ul>
+<li>买点①突破买：收盘<b>突破 20 日最高价</b>且放量（≥1.2×20日均量）；</li>
+<li>买点②回调买：<b>回踩 20 日低点 / MA20</b> 缩量企稳（收复 5 日线）；</li>
+<li>止损：突破价 -8% 或支撑位下方（两者取低）；</li>
+<li>止盈：+25% 减 1/3、+50% 再减 1/3；</li>
+<li>时间止损：收盘破 MA20 连续 2 日减半仓，破 MA60 清仓；</li>
+<li>“买点窗口”是按当前月增速外推触及突破价所需的交易日区间（0.6×~1.8×），动量不足时无法估算。</li>
+</ul>
+<h3>已知局限</h3>
+<ol>
+<li>榜单偏向强动量股，动量策略在风格切换/系统性下跌时会集中失效；</li>
+<li>业绩数据来自定期报告（季度频率），季报披露期内最新一期可能尚未覆盖全部公司；</li>
+<li>“翻倍时间”对极端动量做了截尾，仍可能显著高估持续性；</li>
+<li>接口来自东方财富公开网页，若其字段变更需更新脚本（脚本会给出明确的列名报错）；</li>
+<li>本工具不做基本面尽调、不读公告，选出后仍需自行研究（商誉、减持、解禁、退市风险等）。</li>
+</ol>
+</div>
+</body>
+</html>
