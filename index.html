@@ -61,14 +61,12 @@ body{
 .nav-item{display:flex; align-items:center; gap:10px; width:100%; text-align:left; cursor:pointer;
   background:none; border:1px solid transparent; color:var(--muted); border-radius:11px;
   padding:8.5px 12px; font-size:13.5px; font-family:inherit; transition:.18s; text-decoration:none}
-.nav-item .ic{width:26px; text-align:center; font-size:15px}
-.nav-item .nm{flex:1}
+.nav-item .ic{width:26px; text-align:center; font-size:15px; flex-shrink:0}
+.nav-item .nm{flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 .nav-item:hover{color:var(--txt); background:var(--panel)}
 .nav-item.active{color:#151003; font-weight:700;
   background:linear-gradient(120deg,var(--gold),var(--gold2));
   box-shadow:0 4px 18px rgba(255,180,60,.25)}
-.nav-item.active .freq{color:#3d2f08}
-.freq{font-size:10.5px; color:var(--dim); letter-spacing:0}
 .side-foot{margin-top:18px; padding:12px 10px; border-top:1px dashed var(--line);
   color:var(--dim); font-size:11px; line-height:1.7}
 /* ---------- main ---------- */
@@ -284,7 +282,7 @@ const nav = document.getElementById("nav");
 (function buildNav(){
   const home = document.createElement("div");
   home.className = "nav-group";
-  home.innerHTML = `<button class="nav-item active" data-id="__home"><span class="ic">🏠</span><span class="nm">总览</span><span class="freq">HOME</span></button>`;
+  home.innerHTML = `<button class="nav-item active" data-id="__home" title="回到概览"><span class="ic">🏠</span><span class="nm">总览</span></button>`;
   nav.appendChild(home);
   GROUPS.forEach(g => {
     const div = document.createElement("div");
@@ -292,8 +290,8 @@ const nav = document.getElementById("nav");
     const h = document.createElement("h4"); h.textContent = g.name; div.appendChild(h);
     g.items.forEach(m => {
       const b = document.createElement("button");
-      b.className = "nav-item"; b.dataset.id = m.id;
-      b.innerHTML = `<span class="ic">${m.ic}</span><span class="nm">${m.nm}</span><span class="freq">${m.badge}</span>`;
+      b.className = "nav-item"; b.dataset.id = m.id; b.title = m.nm + " · " + m.badge;
+      b.innerHTML = `<span class="ic">${m.ic}</span><span class="nm">${m.nm}</span>`;
       div.appendChild(b);
     });
     nav.appendChild(div);
